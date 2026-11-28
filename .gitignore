@@ -1,0 +1,23 @@
+# What the build makes: rebuilt by build.ps1
+build-Debug/
+build-Release/
+build-*/
+Homebrew/build/
+dist/
+
+# Pictures the window tests take
+shots/
+shots-debug/
+Homebrew/shots/
+
+# Downloaded, not ours to keep in history: the stem-separation network (158 MB, fetched again if missing)
+# and Steinberg's ASIO SDK, whose licence does not allow passing it on
+deps/models/
+deps/asiosdk/
+
+# Editors and the system
+.vs/
+.vscode/
+*.user
+Thumbs.db
+desktop.ini

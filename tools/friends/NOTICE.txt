@@ -1,0 +1,44 @@
+LOOPBLADE - NOTICES
+===================
+
+Loopblade
+    Copyright (C) 2026 the author of Loopblade.
+    This program is free software: you can redistribute it and/or modify it under the terms
+    of the GNU Affero General Public License as published by the Free Software Foundation,
+    version 3 (LICENSE.txt). It is distributed in the hope that it will be useful, but
+    WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+    FOR A PARTICULAR PURPOSE.
+    Its complete source is Source\Loopblade-source.zip. It includes the seven Homebrew
+    plug-ins (AC3D, BEAT-8, GRAIN-6, PUNCH-12, SCRAPCAT, TRIVET, VOICE-4), which are part of
+    Loopblade and under the same licence.
+
+Built with, and included in its source form as Source\JUCE-8.0.4-source.zip:
+
+JUCE 8.0.4
+    Copyright Raw Material Software Limited. Used under the GNU Affero General Public
+    License, version 3. https://juce.com
+    JUCE contains the following, each under its own licence (the licence files are inside the
+    JUCE source, as listed in its LICENSE.md):
+    - VST3 SDK, Steinberg Media Technologies GmbH: GNU General Public License, version 3
+    - FLAC: BSD licence
+    - Ogg Vorbis: BSD licence
+    - zlib: zlib licence
+    - libpng: zlib/libpng licence
+    - jpeglib: Independent JPEG Group licence (this software is based in part on the work
+      of the Independent JPEG Group)
+    - HarfBuzz: MIT licence
+    - SheenBidi: Apache License 2.0
+    - CHOC: ISC licence, with QuickJS: MIT licence
+    - LV2: ISC licence
+    - Box2D: zlib licence
+    - GLEW, Mesa and Khronos headers: BSD and MIT licences
+
+Also in Loopblade's source:
+
+CLAP headers (deps/clap)
+    Copyright the CLAP team (Alexandre Bique and others). MIT licence: deps/clap/LICENSE in
+    the source.
+
+Not included in this build:
+    - Steinberg's ASIO SDK. This build does not use ASIO.
+    - The stem-separation networks. Their licences for passing on were not checked.

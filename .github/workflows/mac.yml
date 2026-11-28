@@ -1,0 +1,70 @@
+# Builds Loopblade on one of GitHub's Macs and runs the tests that need no sound card and no screen.
+# Nobody can listen to this build or see its window: it shows what compiles and what the tests say, no more.
+# Mac minutes are scarce on a private repository (each counts ten times), so this runs only for the mac-port
+# branch or when started by hand, and a newer push stops the run before it.
+name: Mac build
+
+on:
+  push:
+    branches: [mac-port]
+  workflow_dispatch:
+
+concurrency:
+  group: mac-build
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Apple Silicon
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      # The same JUCE the Windows build uses. It is not kept in this repository, so the Mac fetches its own copy.
+      - name: Fetch JUCE 8.0.4
+        run: git clone --depth 1 --branch 8.0.4 https://github.com/juce-framework/JUCE.git "$RUNNER_TEMP/JUCE"
+
+      # Engine/Simd.h needs this one header on an ARM processor. It is fetched here, on the Mac, and not kept.
+      - name: Fetch sse2neon
+        run: |
+          mkdir -p deps/sse2neon
+          curl -fsSL -o deps/sse2neon/sse2neon.h https://raw.githubusercontent.com/DLTcollab/sse2neon/v1.7.0/sse2neon.h
+
+      - name: Configure
+        run: cmake -S . -B build-Mac -G Ninja -DCMAKE_BUILD_TYPE=Release -DLB_JUCE="$RUNNER_TEMP/JUCE"
+
+      # -k 0: carry on past errors, so one run shows everything that does not compile yet
+      - name: Build
+        run: cmake --build build-Mac -- -k 0 2>&1 | tee build.log
+
+      - name: What did not compile
+        if: failure()
+        run: |
+          {
+            echo "### Errors, most common first"
+            echo '```'
+            grep -E "error:" build.log | sed -E 's/^.*(Source|Tests|Homebrew)\//\1\//' | sort | uniq -c | sort -rn | head -80
+            echo '```'
+            echo "### Files with errors"
+            echo '```'
+            grep -E "error:" build.log | sed -E 's/^.*(Source|Tests|Homebrew)\//\1\//; s/:[0-9]+:[0-9]+:.*$//' | sort | uniq -c | sort -rn | head -60
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
+
+      - name: EngineTest
+        run: ./build-Mac/bin/EngineTest 2> engine.err | tail -40
+
+      # Plug-in runs print private account details on stderr: it is never shown
+      - name: HostTest, our own CLAP plug-in
+        run: ./build-Mac/bin/HostTest --clap 2> /dev/null | tail -20
