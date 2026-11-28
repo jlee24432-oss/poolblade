@@ -13,6 +13,8 @@ int faultFilter (unsigned long code) noexcept
 }
 }
 
+bool canContainFaults() noexcept { return true; }
+
 bool guardedCall (void (*fn) (void*), void* context) noexcept
 {
     bool overflowed = false;

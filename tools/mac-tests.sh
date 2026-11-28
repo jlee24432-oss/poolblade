@@ -8,7 +8,7 @@ out=mac-results.txt
 # gives up on a command after so many seconds (macOS has no timeout of its own)
 limit() { perl -e 'alarm shift; exec @ARGV' "$@"; }
 where() {    # where <program> <argument>: the stack at the crash
-    limit 300 lldb -b -o "settings set target.run-args \"$2\"" -o "process launch -e /dev/null" -o "bt 30" -o "quit" "$1" < /dev/null 2>&1 \
+    limit 300 lldb -b -o "settings set target.run-args \"$2\"" -o "process launch -e /dev/null" -k "bt 30" -k "quit" -o "quit" "$1" < /dev/null 2>&1 \
         | grep -E "stop reason|frame #" | sed -E 's/0x[0-9a-f]{16} //; s/ at \/Users\/runner\/work\/[^/]+\/[^/]+\// at /' | head -n 32
 }
 

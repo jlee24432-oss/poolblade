@@ -342,7 +342,12 @@ TEST ("crates: playlists go to a drive and come back, nothing there is changed, 
     stop = true;
     CHECK (writeDrive (folder ("stopped"), lists, at, stop).problem.isNotEmpty());
     stop = false;
-    CHECK (writeDrive (juce::File ("Q:\\"), lists, at, stop).problem.isNotEmpty());
+#if JUCE_WINDOWS
+    const juce::File nowhere ("Q:\\");
+#else
+    const juce::File nowhere ("/dev/null/drive");
+#endif
+    CHECK (writeDrive (nowhere, lists, at, stop).problem.isNotEmpty());
     here.deleteRecursively();
     root.deleteRecursively();
 }

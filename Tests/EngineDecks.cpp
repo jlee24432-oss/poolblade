@@ -1035,7 +1035,12 @@ TEST ("rekordbox: a collection is read, and nonsense is not")
     CHECK_EQ ((int) a.size(), 2);
     if (a.size() == 2)
     {
+        // the collection was written on Windows: read there it is that path, read elsewhere it is one that is not there
+#if JUCE_WINDOWS
         CHECK (a[0].path == juce::String::fromUTF8 ("C:\\Music\\[A] B + C \xc3\xbc.mp3"));
+#else
+        CHECK (a[0].path == juce::String::fromUTF8 ("/C:/Music/[A] B + C \xc3\xbc.mp3"));
+#endif
         CHECK (a[0].steady && a[0].key == 6 && a[0].minor && a[0].energy == 7);
         CHECK_NEAR (a[0].bpm, 120, 1e-9);
         CHECK_NEAR (a[0].first, 1.5, 1e-9);      // the third beat at half a second: the bar before began at -0.5

@@ -4,6 +4,8 @@
 
 namespace lb
 {
+bool canContainFaults() noexcept { return false; }
+
 bool guardedCall (void (*fn) (void*), void* context) noexcept
 {
     try

@@ -516,5 +516,10 @@ TEST ("MP3 and M4A: what is written can be read, in tune, in level and in length
             }
             f.deleteFile();
         }
-    CHECK (encodeMedia (in, 48000, juce::File ("C:\\no such folder\\x.mp3"), 320).failed());
+#if JUCE_WINDOWS
+    const juce::File nowhere ("C:\\no such folder\\x.mp3");
+#else
+    const juce::File nowhere ("/no such folder/x.mp3");
+#endif
+    CHECK (encodeMedia (in, 48000, nowhere, 320).failed());
 }

@@ -7,6 +7,9 @@ namespace lb
 {
 // Runs a call into foreign code. False when it raised a structured or C++ exception.
 bool guardedCall (void (*fn) (void*), void* context) noexcept;
+// Whether a fault (a bad pointer, not a C++ exception) in such a call is survived. Where it is not, only a plug-in in a
+// process of its own is safe to have crash.
+bool canContainFaults() noexcept;
 
 template <typename F>
 bool guarded (F&& f) noexcept

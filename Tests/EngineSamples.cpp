@@ -70,7 +70,8 @@ TEST ("samples: scanning, doubles, searching and the kept list")
     CHECK_EQ (find ({}), 4);
     CHECK_EQ (find ({ "kick" }), 1);
     CHECK_EQ (find ({ "KICK punch" }), 1);
-    CHECK_EQ (find ({ "drums" }), 2);      // a folder
+    // a folder. Which of the two alike is kept depends on the order the system lists folders in
+    CHECK (find ({ "drums" }) == 2 || (find ({ "drums" }) == 1 && find ({ "copy" }) == 1));
     CHECK_EQ (find ({ juce::CharPointer_UTF8 ("\xc3\xa9t\xc3\xa9") }), 1);
     CHECK_EQ (find ({ "", (int) SampleKind::bass }), 1);
     CHECK_EQ (find ({ "", -1, 1 }), 1);

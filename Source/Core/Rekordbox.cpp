@@ -17,10 +17,22 @@ double number (const juce::XmlElement& e, const char* name, double lo, double hi
 juce::String rekordboxPath (const juce::String& location)
 {
     auto s = juce::URL::removeEscapeChars (location.replace ("+", "%2B"));
+    bool local = false;
     for (auto* start : { "file://localhost/", "file:///" })
-        if (s.startsWithIgnoreCase (start)) s = s.substring (juce::String (start).length());
+        if (s.startsWithIgnoreCase (start))
+        {
+            s = s.substring (juce::String (start).length());
+            local = true;
+        }
+#if JUCE_WINDOWS
+    juce::ignoreUnused (local);
     s = s.replaceCharacter ('/', '\\');
     return juce::File::isAbsolutePath (s) && ! s.startsWith ("\\") ? s : juce::String();
+#else
+    // what is left of a location begins at the top of the disk: Users/...
+    if (local && ! s.startsWithChar ('/')) s = "/" + s;
+    return juce::File::isAbsolutePath (s) ? s : juce::String();
+#endif
 }
 
 bool readKeyName (juce::String t, int& key, bool& minor)

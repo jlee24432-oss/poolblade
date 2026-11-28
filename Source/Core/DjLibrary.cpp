@@ -123,7 +123,13 @@ juce::String encoded (const juce::String& path)
         else
             out += "%" + juce::String::toHexString ((int) u).paddedLeft ('0', 2);
     }
-    return "file://localhost/" + out;
+    return (out.startsWithChar ('/') ? "file://localhost" : "file://localhost/") + out;      // off Windows a path begins with the slash
+}
+
+// a path as either system writes it, in this system's way
+juce::String native (const juce::String& s)
+{
+    return juce::File::getSeparatorChar() == '/' ? s.replaceCharacter ('\\', '/') : s.replaceCharacter ('/', '\\');
 }
 
 juce::String keyName (const DjSong& s)
@@ -156,10 +162,10 @@ DjLibrary readDrive (const juce::File& root)
                      const auto where = text (20).trimCharactersAtStart ("/\\");
                      if (where.isEmpty() || where.contains ("..") || where.containsChar (':')) return;
                      DjSong s;
-                     s.path = root.getChildFile (where.replaceCharacter ('/', '\\')).getFullPathName();
+                     s.path = root.getChildFile (native (where)).getFullPathName();
                      s.title = text (17);
                      s.artist = artists[b.u32 (r + 0x44)];
-                     s.analysis = text (14).trimCharactersAtStart ("/\\").replaceCharacter ('/', '\\');
+                     s.analysis = native (text (14).trimCharactersAtStart ("/\\"));
                      if (s.analysis.contains ("..") || s.analysis.containsChar (':')) s.analysis = {};
                      s.size = b.u32 (r + 0x10);
                      s.seconds = b.u16 (r + 0x54);
@@ -383,7 +389,7 @@ std::vector<juce::String> readM3u (const juce::File& f)
     {
         line = line.trim();
         if (line.isEmpty() || line.startsWithChar ('#') || line.contains ("://")) continue;
-        out.push_back (f.getParentDirectory().getChildFile (line.replaceCharacter ('/', '\\')).getFullPathName());
+        out.push_back (f.getParentDirectory().getChildFile (native (line)).getFullPathName());
     }
     return out;
 }

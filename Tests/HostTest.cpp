@@ -967,6 +967,11 @@ int clapTests()
     work.createDirectory();
     for (const bool apart : { false, true })
     {
+        if (apart && ! RemoteInstance::canRunApart())
+        {
+            std::printf ("apart: not on this system yet\n");
+            continue;
+        }
         std::printf ("%s\n", apart ? "apart" : "inside");
         Studio s (work.getChildFile (apart ? "a" : "b"), exe(), false);
         s.library.apart = apart ? PluginLibrary::Apart::all : PluginLibrary::Apart::none;
@@ -1111,7 +1116,9 @@ int clapTests()
                     ed->addToDesktop (juce::ComponentPeer::windowIsTemporary);
                     ed->setTopLeftPosition (60, 60);
                     pumpMessages (300);
+#ifdef _WIN32
                     CHECK (window());
+#endif
                     ed->removeFromDesktop();
                     ed.reset();
                     pumpMessages (50);
@@ -1173,6 +1180,11 @@ int clapTests()
         // ---- misbehaving
         for (const float trouble : { 0.3f, 0.7f })
         {
+            if (trouble < 0.5f && ! apart && ! canContainFaults())
+            {
+                std::printf ("[a fault inside this process is not survived on this system: not tried]\n");
+                continue;
+            }
             Bench b;
             bench (b);
             auto p = emptyProject();

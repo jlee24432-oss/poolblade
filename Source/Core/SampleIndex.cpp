@@ -195,8 +195,12 @@ void describeSample (Sample& s, const juce::String& underRoot)
 
 juce::File reachable (const juce::File& f)
 {
+#if JUCE_WINDOWS
     const auto p = f.getFullPathName();
     return p.length() < 248 || p.startsWith ("\\\\") ? f : juce::File::createFileWithoutCheckingPath ("\\\\?\\" + p);
+#else
+    return f;      // only Windows needs a long path said in a special way
+#endif
 }
 
 bool lockedByAbleton (const juce::File& f)
