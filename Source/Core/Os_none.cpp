@@ -1,5 +1,5 @@
 // Core/Os.h with no system behind it: plain C++ and JUCE only, so it builds anywhere. Slower in places and without the
-// audio helpers' urgency, but everything works. A system's own file (Os_win.cpp) takes its place where there is one.
+// audio helpers' urgency, but everything works. A system's own file (Os_win.cpp, Os_mac.cpp) takes its place where there is one.
 #include "Core/Os.h"
 #include <cstdlib>
 #include <semaphore>
@@ -12,30 +12,17 @@ void paceThisThread (Pace) {}
 
 juce::File userData()
 {
-    const auto home = juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory);
-#if JUCE_MAC
-    return home.getChildFile ("Application Support");
-#else
-    return home;
-#endif
+    return juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory);
 }
 
 juce::File userPlugins (const juce::String& kind)
 {
-#if JUCE_MAC
-    return juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory).getChildFile ("Audio").getChildFile ("Plug-Ins").getChildFile (kind);
-#else
     return juce::File::getSpecialLocation (juce::File::userHomeDirectory).getChildFile ("." + kind.toLowerCase());
-#endif
 }
 
 juce::StringArray sharedPlugins (const juce::String& kind)
 {
-#if JUCE_MAC
-    return { "/Library/Audio/Plug-Ins/" + kind };
-#else
     return { "/usr/lib/" + kind.toLowerCase() };
-#endif
 }
 
 juce::StringArray oldVst2Folders() { return {}; }

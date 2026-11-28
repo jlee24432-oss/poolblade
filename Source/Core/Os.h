@@ -1,5 +1,5 @@
 // The small things Loopblade asks of the system directly, kept in one place so that the rest does not know which system
-// it is on. Each system has a file of its own: Os_win.cpp. Os_none.cpp does without a system.
+// it is on. Each system has a file of its own: Os_win.cpp, Os_mac.cpp. Os_none.cpp does without a system.
 #pragma once
 #include <juce_core/juce_core.h>
 #include <functional>

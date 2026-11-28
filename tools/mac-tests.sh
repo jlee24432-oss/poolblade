@@ -49,7 +49,8 @@ if [ $code -gt 128 ]; then where "$bin/HostTest" --clap >> "$out"; fi
 # much of what fails is that.
 defaults write -g NSAppSleepDisabled -bool YES
 mkdir -p shots
-limit 1500 "$bin/WindowTest" "$PWD/shots" 30 > window.log 2> /dev/null
+# GitHub's Macs draw at about twenty frames a second: what only judges speed prints its number and is not judged
+LB_SLOW_MACHINE=1 limit 1500 "$bin/WindowTest" "$PWD/shots" 30 > window.log 2> /dev/null
 wcode=$?
 echo "== WindowTest ended with $wcode; last: $(tail -n 1 window.log | cut -c 1-120)" >> "$out"
 echo "sections: $(grep -c -E ' ok +[0-9]+ ms$' window.log) ok, $(grep -c -E ' FAIL +[0-9]+ ms$' window.log) failed" >> "$out"

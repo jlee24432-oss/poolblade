@@ -1130,7 +1130,8 @@ void testController (MainComponent& m, Studio& s)
             pump (25);
         }
         std::printf ("[a press is acted on in %.1f ms] ", total / 40);
-        CHECK (total / 40 < 14);
+        // a judgement of speed: not made on a machine said to be slow (LB_SLOW_MACHINE, a shared one drawing without a graphics card)
+        if (juce::SystemStats::getEnvironmentVariable ("LB_SLOW_MACHINE", {}).isEmpty()) CHECK (total / 40 < 14);
         // another program comes in front while a button is down: let go at once, and not pressed afresh on the way back
         taps->buttons = 1;
         pump (40);
@@ -2131,7 +2132,7 @@ bool pickMenu (const juce::StringArray& path)
     {
         // the topmost menu window, given a moment to open: something an earlier test left open (a file chooser) may be above it
         juce::Component* w = nullptr;
-        for (int wait = 0; wait < 30 && w == nullptr; ++wait)
+        for (int wait = 0; wait < 150 && w == nullptr; ++wait)      // three seconds at most: a menu inside a menu opens after a pause
         {
             pump (20);
             for (int i = 0; i < juce::Component::getNumCurrentlyModalComponents() && w == nullptr; ++i)
@@ -4092,7 +4093,12 @@ void testBladeLoop (MainComponent& m, Studio& s)
     shot (m, "blades-loop");
     // half way through a turn: the cover is up and the blades are on their way
     m.showPage (names[0]);
-    for (int i = 0; i < 4; ++i) { juce::Thread::sleep (30); m.slideCover().advance(); }
+    // a turn takes a quarter of a second; looked at as soon as it is under way, however long this machine's sleeps run
+    for (int i = 0; i < 20 && m.slideCover().progress() <= 0.1f; ++i)
+    {
+        juce::Thread::sleep (8);
+        m.slideCover().advance();
+    }
     CHECK (m.slideCover().isVisible() && m.slideCover().progress() > 0.1f && m.slideCover().progress() < 1);
     shot (m, "blades-turning");
     m.finishAnimation();
