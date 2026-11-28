@@ -53,6 +53,8 @@ echo "sections: $(grep -c -E ' ok +[0-9]+ ms$' window.log) ok, $(grep -c -E ' FA
 grep -E ' FAIL +[0-9]+ ms$' window.log | sed -E 's/ +FAIL +[0-9]+ ms$//' | cut -c 1-60 | tr '\n' ';' >> "$out"
 echo >> "$out"
 grep -E "FAILED" window.log | sed -E 's/^ +//' | cut -c 1-150 | sort | uniq -c | sort -rn | head -n 150 >> "$out"
+# what the tests said on the way ("no menu open for ...")
+grep -E '^    [a-z]' window.log | cut -c 1-110 | sort | uniq -c | sort -rn | head -n 25 >> "$out"
 if [ $wcode -gt 128 ]; then where "$bin/WindowTest" "$PWD/shots" 30 >> "$out"; fi
 
 [ "$failed" = "0" ] && [ "$crashed" = "0" ] && [ "$code" = "0" ] && [ "$wcode" = "0" ]

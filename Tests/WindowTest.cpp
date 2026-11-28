@@ -2717,15 +2717,21 @@ void testRetroThemes (MainComponent& m, Studio& s)
     settle();
     CHECK (col::green == juce::Colour (0xffff8800));
     own.colours["accent"] = juce::Colour (0xff00ff00);
-    juce::Thread::sleep (30);
+    // a change is seen by the file's time, which JUCE reads to the millisecond on Windows and to the second elsewhere
+#if JUCE_WINDOWS
+    const int later = 30;
+#else
+    const int later = 1100;
+#endif
+    juce::Thread::sleep (later);
     themeFile ("Test sunset").replaceWithText (skinToJson (own));
     pump (1400);
     CHECK (col::green == juce::Colour (0xff00ff00));
-    juce::Thread::sleep (30);
+    juce::Thread::sleep (later);
     themeFile ("Test sunset").replaceWithText (R"({ "name": "Test sunset", "knob": "spiky" })");
     pump (1400);
     CHECK (col::green == juce::Colour (0xff00ff00) && skin().name == "Test sunset");      // as it was
-    juce::Thread::sleep (30);
+    juce::Thread::sleep (later);
     themeFile ("Test sunset").replaceWithText (skinToJson (own));
     pump (1400);
     settle();
@@ -3090,7 +3096,7 @@ void testCopilot (MainComponent& m, Studio& s)
             if (l.name == n) return &l;
         return nullptr;
     };
-    // ---- the key, in Windows Credential Manager: kept, read, forgotten
+    // ---- the key, in the system's own keeping (Credential Manager, the Keychain): kept, read, forgotten
     {
         const auto name = "Loopblade test secret " + juce::Uuid().toString();
         CHECK (secrets::store (name, "not a real key"));
@@ -6237,6 +6243,10 @@ int realLife()
 int main (int argc, char** argv)
 {
     const juce::ScopedJuceInitialiser_GUI juce;
+#if JUCE_MAC
+    // a program started from a shell is in nobody's front row on a Mac: its menus close at once and its timers are slowed
+    juce::Process::makeForegroundProcess();
+#endif
     if (argc > 1 && juce::String (argv[1]) == "real") return realLife();
     outFolder = juce::File::getCurrentWorkingDirectory().getChildFile (argc > 1 ? argv[1] : "shots");
     outFolder.createDirectory();

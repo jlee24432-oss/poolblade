@@ -1,5 +1,6 @@
-// Secrets (an API key) kept in Windows Credential Manager, for this Windows user alone: never in a song, the settings or a
-// log. Read when needed, written only when the person types one in. The keeping is the system's own: Secrets_win.cpp.
+// Secrets (an API key) kept by the system for this user alone (Windows Credential Manager, the Mac's Keychain): never in
+// a song, the settings or a log. Read when needed, written only when the person types one in. The keeping is the
+// system's own: Secrets_win.cpp, Secrets_mac.cpp.
 #pragma once
 #include <juce_core/juce_core.h>
 
