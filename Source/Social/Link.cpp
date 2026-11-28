@@ -24,7 +24,7 @@ int waitFor (juce::StreamingSocket& s, bool reading, int ms)
     FD_ZERO (&set);
     FD_SET (h, &set);
     error = set;
-    const timeval t { 0, ms * 1000 };
+    timeval t { 0, ms * 1000 };      // not const: off Windows, select may change it
     const int n = select ((int) h + 1, reading ? &set : nullptr, reading ? nullptr : &set, &error, &t);
     return n < 0 || FD_ISSET (h, &error) ? -1 : n;
 }

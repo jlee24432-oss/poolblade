@@ -4,7 +4,9 @@
 #if __has_include(<clap/clap.h>)
 #include <clap/clap.h>
 #include <cstddef>
+#ifdef _MSC_VER
 #pragma warning(disable : 4505)
+#endif
 #include <type_traits>
 
 namespace k = lb::clap;

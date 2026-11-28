@@ -1,8 +1,13 @@
 // Fails when the audio thread allocates, locks, waits or touches files; then stress and soak.
 #include "Check.h"
 #include "Social/Voice.h"
+#ifdef _WIN32
 #include <windows.h>
 #include <dbghelp.h>
+#else
+#include <cstdlib>
+#include <new>
+#endif
 #include <atomic>
 #include <mutex>
 #include <thread>
@@ -32,6 +37,8 @@ struct Hooked
     static inline F original = nullptr;
 };
 
+#ifdef _WIN32
+const int kMustPatch = 6, kMustCatch = 3;
 #define LB_HOOK(ret, name, params, args)                                                                                                                                           \
     decltype (&::name) real_##name = nullptr;                                                                                                                                      \
     ret WINAPI hook_##name params                                                                                                                                                  \
@@ -96,6 +103,31 @@ void install()
     LB_PATCH (WriteFile);
     LB_PATCH (SetEvent);
 }
+#else
+// Off Windows there is no import table to patch. What is seen there is every new and delete in the program, which are
+// replaced just below; locks, waits and file use on the audio thread are not seen until that system has a trap of its own.
+const int kMustPatch = 2, kMustCatch = 2;
+int patched = 0;
+void install() { patched = 2; }
+}
+void* operator new (std::size_t n)
+{
+    trip ("new");
+    if (void* p = std::malloc (n > 0 ? n : 1)) return p;
+    throw std::bad_alloc();
+}
+void* operator new[] (std::size_t n) { return operator new (n); }
+void operator delete (void* p) noexcept
+{
+    trip ("delete");
+    std::free (p);
+}
+void operator delete[] (void* p) noexcept { operator delete (p); }
+void operator delete (void* p, std::size_t) noexcept { operator delete (p); }
+void operator delete[] (void* p, std::size_t) noexcept { operator delete (p); }
+namespace
+{
+#endif
 
 struct Audio
 {
@@ -165,7 +197,7 @@ juce::File loopFile()
 TEST ("real-time: the trap itself works")
 {
     install();
-    CHECK (patched >= 6);
+    CHECK (patched >= kMustPatch);
     caught = 0;
     {
         const Audio a;
@@ -179,7 +211,7 @@ TEST ("real-time: the trap itself works")
         m.lock();
         m.unlock();
     }
-    CHECK (caught >= 3);
+    CHECK (caught >= kMustCatch);
 }
 
 TEST ("real-time: no allocation, lock, wait or file use while playing everything")

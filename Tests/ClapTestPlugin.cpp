@@ -6,7 +6,14 @@
 #include <cstring>
 #include <new>
 #include <utility>
+#ifdef _WIN32
 #include <windows.h>
+#define LB_EXPORT __declspec (dllexport)
+#else
+#include <chrono>
+#include <thread>
+#define LB_EXPORT __attribute__ ((visibility ("default")))
+#endif
 
 using namespace lb::clap;
 
@@ -24,6 +31,8 @@ const Descriptor kDescs[] = { { kVersion, "com.homebrew.clap-synth", "Test Synth
                               { kVersion, "com.homebrew.clap-fx", "Test Effect", "Homebrew", "", "", "", "1.0", "Gain with a side-chain and 64 samples of latency", kFxFeatures },
                               { kVersion, "com.homebrew.clap-rogue", "Test Rogue", "Homebrew", "", "", "", "1.0", "Misbehaves when told to", kSynthFeatures } };
 
+// Its window is a Windows one. Elsewhere it says it has none to give, until it gets one of that system's own.
+#ifdef _WIN32
 LRESULT CALLBACK windowProc (HWND h, UINT m, WPARAM w, LPARAM l)
 {
     if (m == WM_PAINT)
@@ -40,6 +49,7 @@ LRESULT CALLBACK windowProc (HWND h, UINT m, WPARAM w, LPARAM l)
     }
     return DefWindowProcW (h, m, w, l);
 }
+#endif
 
 struct Instance
 {
@@ -56,7 +66,11 @@ struct Instance
     } notes[32];
     float delay[2][256] {};
     int at = 0, late = 64, lateNext = 64;
+#ifdef _WIN32
     HWND window = nullptr;
+#else
+    void* window = nullptr;
+#endif
     Id timer = kNoId;
     std::atomic<int> ticks { 0 };
     bool active = false, processing = false, wrong = false;      // wrong: the host broke a rule
@@ -189,7 +203,9 @@ const PluginGui kGui { [] (const Plugin*, const char* api, bool floating) { retu
                        [] (const Plugin* p)
                        {
                            auto& x = Instance::of (p);
+#ifdef _WIN32
                            if (x.window != nullptr) DestroyWindow (x.window);
+#endif
                            x.window = nullptr;
                        },
                        [] (const Plugin*, double) { return true; },
@@ -205,6 +221,7 @@ const PluginGui kGui { [] (const Plugin*, const char* api, bool floating) { retu
                        [] (const Plugin*, std::uint32_t, std::uint32_t) { return false; },
                        [] (const Plugin* p, const Window* w)
                        {
+#ifdef _WIN32
                            auto& x = Instance::of (p);
                            static const ATOM cls = []
                            {
@@ -217,18 +234,33 @@ const PluginGui kGui { [] (const Plugin*, const char* api, bool floating) { retu
                            x.window = CreateWindowExW (0, MAKEINTRESOURCEW (cls), L"LoopbladeClapTestWindow", WS_CHILD, 0, 0, 500, 260, static_cast<HWND> (w->win32), nullptr,
                                                        GetModuleHandleW (nullptr), nullptr);
                            return x.window != nullptr;
+#else
+                           (void) p;
+                           (void) w;
+                           return false;
+#endif
                        },
                        [] (const Plugin*, const Window*) { return false; },
                        [] (const Plugin*, const char*) {},
                        [] (const Plugin* p)
                        {
+#ifdef _WIN32
                            ShowWindow (Instance::of (p).window, SW_SHOW);
                            return true;
+#else
+                           (void) p;
+                           return false;
+#endif
                        },
                        [] (const Plugin* p)
                        {
+#ifdef _WIN32
                            ShowWindow (Instance::of (p).window, SW_HIDE);
                            return true;
+#else
+                           (void) p;
+                           return false;
+#endif
                        } };
 
 std::int32_t processIt (const Plugin* p, const Process* pr)
@@ -240,7 +272,11 @@ std::int32_t processIt (const Plugin* p, const Process* pr)
     {
         if (x.params[2] > 0.2 && x.params[2] < 0.4) *static_cast<volatile int*> (nullptr) = 1;
         if (x.params[2] > 0.4 && x.params[2] < 0.6)
+#ifdef _WIN32
             for (;;) Sleep (1000);
+#else
+            for (;;) std::this_thread::sleep_for (std::chrono::seconds (1));
+#endif
     }
     std::uint32_t next = 0;
     const auto count = pr->inEvents->size (pr->inEvents);
@@ -359,5 +395,5 @@ const Factory kFactory { [] (const Factory*) -> std::uint32_t { return 3; }, [] 
                          make };
 }
 
-extern "C" __declspec (dllexport) const Entry clap_entry { kVersion, [] (const char*) { return true; }, [] {},
+extern "C" LB_EXPORT const Entry clap_entry { kVersion, [] (const char*) { return true; }, [] {},
                                                            [] (const char* id) -> const void* { return std::strcmp (id, "clap.plugin-factory") == 0 ? &kFactory : nullptr; } };

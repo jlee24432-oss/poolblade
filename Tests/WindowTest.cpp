@@ -19,9 +19,13 @@
 #include "App/Secrets.h"
 #include "Core/NoteTools.h"
 #include "Check.h"
+#ifdef _WIN32
 #include <windows.h>
 #include <psapi.h>
 #include <crtdbg.h>
+#elif JUCE_MAC
+#include <mach/mach.h>
+#endif
 
 using namespace lb;
 
@@ -139,11 +143,21 @@ struct FakePad final : PadSource
     PadState read() override { return state; }
 };
 
+// what this process holds of its own
 juce::int64 memory()
 {
+#ifdef _WIN32
     PROCESS_MEMORY_COUNTERS_EX m {};
     GetProcessMemoryInfo (GetCurrentProcess(), reinterpret_cast<PROCESS_MEMORY_COUNTERS*> (&m), sizeof (m));
     return (juce::int64) m.PrivateUsage;
+#elif JUCE_MAC
+    task_vm_info_data_t info {};
+    mach_msg_type_number_t count = TASK_VM_INFO_COUNT;
+    if (task_info (mach_task_self(), TASK_VM_INFO, reinterpret_cast<task_info_t> (&info), &count) != KERN_SUCCESS) return 0;
+    return (juce::int64) info.phys_footprint;
+#else
+    return 0;
+#endif
 }
 
 juce::Random rnd (2026);
@@ -2074,6 +2088,8 @@ void closeLeftovers()
                 if (auto* c = juce::Component::getCurrentlyModalComponent (i); c != nullptr && juce::String (typeid (*c).name()).contains ("FileChooser")) return true;
             return false;
         };
+        // Windows' own dialogs are closed by asking Windows; elsewhere only JUCE's are, further down
+#ifdef _WIN32
         EnumWindows (
             [] (HWND h, LPARAM found) -> BOOL
             {
@@ -2089,6 +2105,7 @@ void closeLeftovers()
                 return TRUE;
             },
             reinterpret_cast<LPARAM> (&any));
+#endif
         if (! any)
         {
             if (! chooserOpen()) break;
@@ -6256,6 +6273,7 @@ int main (int argc, char** argv)
             closeLeftovers();      // each check starts with nothing an earlier one left open
             f();
             // the heap after each: damage shows in the check that did it, not in a later one that happens to free memory
+#ifdef _WIN32
             HANDLE heaps[64];
             const DWORD count = GetProcessHeaps (64, heaps);
             for (DWORD i = 0; i < std::min<DWORD> (count, 64); ++i)
@@ -6265,6 +6283,7 @@ int main (int argc, char** argv)
                     ++failures;
                     break;
                 }
+#endif
             std::printf (" %s %.0f ms\n", failures == before ? "ok" : "FAIL", juce::Time::getMillisecondCounterHiRes() - t);
             std::fflush (stdout);
         };

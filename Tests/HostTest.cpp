@@ -20,11 +20,28 @@
 #include "Host/Separate.h"
 #include <juce_audio_utils/juce_audio_utils.h>
 #include <thread>
+#ifdef _WIN32
 #include <windows.h>
 #include <avrt.h>
 #pragma comment(lib, "avrt.lib")      // named here too: Core/Os_win.cpp is not in every build
+#else
+#include <signal.h>
+#include <unistd.h>
+#endif
 
 using namespace lb;
+
+namespace
+{
+juce::uint32 thisProcess()
+{
+#ifdef _WIN32
+    return GetCurrentProcessId();
+#else
+    return (juce::uint32) getpid();
+#endif
+}
+}
 
 namespace lbtest
 {
@@ -290,6 +307,7 @@ int sandbox()
         explicit Ear (juce::StringArray& t) : to (t) {}
         void studioToast (const juce::String& s, bool) override { to.add (s); }
     } ear (said);
+#ifdef _WIN32
     const auto alive = [] (juce::uint32 pid)
     {
         HANDLE h = OpenProcess (SYNCHRONIZE, FALSE, pid);
@@ -312,6 +330,11 @@ int sandbox()
         (on ? suspend : resume) (h);
         CloseHandle (h);
     };
+#else
+    const auto alive = [] (juce::uint32 pid) { return ::kill ((pid_t) pid, 0) == 0; };
+    const auto kill = [] (juce::uint32 pid) { ::kill ((pid_t) pid, SIGKILL); };
+    const auto freeze = [] (juce::uint32 pid, bool on) { ::kill ((pid_t) pid, on ? SIGSTOP : SIGCONT); };
+#endif
     juce::uint32 first = 0, second = 0;
     {
         Studio s (work, exe(), false);
@@ -393,7 +416,9 @@ int sandbox()
         std::thread audio (
             [&]
             {
+#ifdef _WIN32
                 SetThreadPriority (GetCurrentThread(), THREAD_PRIORITY_TIME_CRITICAL);
+#endif
                 juce::AudioBuffer<float> o (2, 480);
                 while (! quit)
                 {
@@ -426,6 +451,8 @@ int sandbox()
         s.openEditor (one);
         pumpMessages (1500);
         CHECK (s.pluginDevice (one)->remote()->isEditorShown());
+        // finding another process's window, closing and moving it as the user would: asked of Windows itself
+#ifdef _WIN32
         struct Find
         {
             DWORD pid;
@@ -473,10 +500,11 @@ int sandbox()
             PostMessageW (find.found, WM_CLOSE, 0, 0);
             pumpMessages (800);
         }
+#endif
         // ---- one is killed
         first = s.pluginDevice (one)->remote()->processId();
         second = s.pluginDevice (two)->remote()->processId();
-        CHECK (first != second && first != GetCurrentProcessId());
+        CHECK (first != second && first != thisProcess());
         slowest = 0;
         kill (first);
         pumpMessages (1500);
@@ -735,9 +763,11 @@ int slowBlocks (const juce::StringArray& args)
         [&]
         {
             // as the sound card's own thread
+#ifdef _WIN32
             DWORD task = 0;
             HANDLE h = args.contains ("--normal") ? nullptr : AvSetMmThreadCharacteristicsW (L"Pro Audio", &task);
             if (h != nullptr) AvSetMmThreadPriority (h, AVRT_PRIORITY_CRITICAL);
+#endif
             const int frames = args.contains ("--small") ? 144 : 480;
             const double period = frames / 48.0;
             juce::AudioBuffer<float> o (2, frames);
@@ -1034,6 +1064,7 @@ int clapTests()
             // ---- its window
             const auto window = []
             {
+#ifdef _WIN32
                 struct Look
                 {
                     bool found = false;
@@ -1057,6 +1088,9 @@ int clapTests()
                     },
                     reinterpret_cast<LPARAM> (&look));
                 return look.found;
+#else
+                return false;      // the test plug-in has no window off Windows yet
+#endif
             };
             if (apart)
             {
@@ -1721,8 +1755,10 @@ int song()
     std::thread audio (
         [&]
         {
+#ifdef _WIN32
             DWORD task = 0;
             if (HANDLE mm = AvSetMmThreadCharacteristicsW (L"Pro Audio", &task); mm != nullptr) AvSetMmThreadPriority (mm, AVRT_PRIORITY_CRITICAL);
+#endif
             juce::AudioBuffer<float> o (2, 512);
             while (! quit)
             {
@@ -2184,7 +2220,12 @@ bool fakeScanIfAsked (const juce::StringArray& args, int& code)
     const int at = std::max (args.indexOf ("--scan"), args.indexOf ("--scan-lite"));
     if (at < 0 || at + 2 >= args.size() || ! args[at + 1].contains ("lb-fake-plugins")) return false;
     const juce::File file (args[at + 1].unquoted());
-    if (file.getFileName().containsIgnoreCase ("crash")) TerminateProcess (GetCurrentProcess(), 3);
+    if (file.getFileName().containsIgnoreCase ("crash"))
+#ifdef _WIN32
+        TerminateProcess (GetCurrentProcess(), 3);
+#else
+        std::_Exit (3);
+#endif
     juce::PluginDescription d;
     d.name = file.getFileNameWithoutExtension();
     d.descriptiveName = d.name;
