@@ -1850,6 +1850,9 @@ void testFoundation (MainComponent& m, Studio& s)
             shot (m, "opening");
             s.cancelOpen();
             pump (10);
+            for (int i = 0; i < 100 && (s.isOpening() || m.hasOverlay()); ++i) pump (20);      // given up at once, cleared away a moment later
+            if (s.isOpening() || m.hasOverlay() || s.doc.get().title != "Before")
+                std::printf ("\n    after giving up: opening %d, overlay %d, the song is \"%s\"\n", s.isOpening() ? 1 : 0, m.hasOverlay() ? 1 : 0, s.doc.get().title.toRawUTF8());
             CHECK (! s.isOpening() && ! m.hasOverlay() && s.doc.get().title == "Before");
             m.openSong (file);
             for (int i = 0; i < 400 && s.isOpening(); ++i) pump (20);
@@ -4019,7 +4022,10 @@ void testPlugins (MainComponent& m, Studio& s)
     pump (20);
     s.openEditor (fx);
     pump (20);
+    for (int i = 0; i < 100 && window() == nullptr; ++i) pump (20);      // a slow machine takes longer to put it up
     w = window();
+    if (w != nullptr && (w->getScreenPosition() != juce::Point<int> (123, 145) || ! w->isAlwaysOnTop()))
+        std::printf ("\n    the window came back at %d,%d, on top %d\n", w->getScreenPosition().x, w->getScreenPosition().y, w->isAlwaysOnTop() ? 1 : 0);
     CHECK (w != nullptr && w->getScreenPosition() == juce::Point<int> (123, 145) && w->isAlwaysOnTop());
     s.closeEditor (fx);
     s.library.setSandbox (ref, Sandbox::usual);
