@@ -1221,7 +1221,12 @@ int clapTests()
         const auto bad = work.getChildFile ("bad");
         bad.createDirectory();
         bad.getChildFile ("rubbish.clap").replaceWithText ("no");
+        // a real library of the system that is no CLAP; where the system keeps none in files, this program itself
+#ifdef _WIN32
         juce::File::getSpecialLocation (juce::File::windowsSystemDirectory).getChildFile ("version.dll").copyFileTo (bad.getChildFile ("other.clap"));
+#else
+        juce::File::getSpecialLocation (juce::File::currentExecutableFile).copyFileTo (bad.getChildFile ("other.clap"));
+#endif
         lib.start ({ bad.getFullPathName() });
         for (int i = 0; i < 100 && lib.failures().size() < 2; ++i) pumpMessages (100);
         CHECK (lib.failures().size() >= 2);
