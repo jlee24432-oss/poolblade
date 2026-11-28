@@ -66,7 +66,8 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
           # the same, shorter, as notes anyone can read on the run's page without signing in
-          grep -E "error:" build.log | sed -E 's/^.*(Source|Tests|Homebrew|JUCE)\//\1\//' | sort -u | head -150 > errors.txt
+          # the compiler's errors, and what the linker says it could not find
+          grep -E "error:|^ld: |Undefined symbols|^  \"_|referenced from|duplicate symbol" build.log | sed -E 's/^.*(Source|Tests|Homebrew|JUCE)\//\1\//' | sort -u | head -150 > errors.txt
           split -l 30 errors.txt part-
           for f in part-*; do
             printf '::error title=Did not compile (%s)::%s\n' "$f" "$(sed 's/%/%25/g' "$f" | awk '{printf "%s%%0A", $0}')"
