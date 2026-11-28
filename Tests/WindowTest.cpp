@@ -2139,7 +2139,7 @@ bool pickMenu (const juce::StringArray& path)
         }
         if (w == nullptr)
         {
-            std::printf ("    no menu open for \"%s\"\n", name.toRawUTF8());
+            std::printf ("\n    no menu open for \"%s\"\n", name.toRawUTF8());
             return false;
         }
         std::function<juce::Component*(juce::Component&)> find = [&] (juce::Component& c) -> juce::Component*
@@ -2154,7 +2154,18 @@ bool pickMenu (const juce::StringArray& path)
         auto* item = find (*w);
         if (item == nullptr)
         {
-            std::printf ("    no menu item \"%s\"\n", name.toRawUTF8());
+            // what the menu does hold, to see why
+            juce::StringArray held;
+            std::function<void (juce::Component&)> gather = [&] (juce::Component& c)
+            {
+                for (auto* k : c.getChildren())
+                {
+                    if (auto* h = k->getAccessibilityHandler(); h != nullptr && h->getTitle().isNotEmpty() && held.size() < 12) held.add (h->getTitle());
+                    gather (*k);
+                }
+            };
+            gather (*w);
+            std::printf ("\n    no menu item \"%s\" among %d: %s\n", name.toRawUTF8(), held.size(), held.joinIntoString (" | ").toRawUTF8());
             juce::PopupMenu::dismissAllActiveMenus();
             return false;
         }
@@ -2723,17 +2734,23 @@ void testRetroThemes (MainComponent& m, Studio& s)
 #else
     const int later = 1100;
 #endif
+    // the window looks at the file once in sixty turns of its clock: a second where the clock keeps time, more on a slow machine
+    const auto taken = [&]
+    {
+        for (int i = 0; i < 80 && themeFile ("Test sunset").getLastModificationTime() != themeLoadedFileTime(); ++i) pump (100);
+        pump (100);
+    };
     juce::Thread::sleep (later);
     themeFile ("Test sunset").replaceWithText (skinToJson (own));
-    pump (1400);
+    taken();
     CHECK (col::green == juce::Colour (0xff00ff00));
     juce::Thread::sleep (later);
     themeFile ("Test sunset").replaceWithText (R"({ "name": "Test sunset", "knob": "spiky" })");
-    pump (1400);
+    taken();
     CHECK (col::green == juce::Colour (0xff00ff00) && skin().name == "Test sunset");      // as it was
     juce::Thread::sleep (later);
     themeFile ("Test sunset").replaceWithText (skinToJson (own));
-    pump (1400);
+    taken();
     settle();
     // the editor: what changes shows at once, Save keeps it in the theme's file
     m.showPage ("Settings");

@@ -45,6 +45,9 @@ grep -E "FAILED" host.log | sort | uniq -c | head -n 20 >> "$out"
 if [ $code -gt 128 ]; then where "$bin/HostTest" --clap >> "$out"; fi
 
 # The window tests need a screen: GitHub's Macs have a desktop. Thirty seconds of random use at the end, as on Windows.
+# A Mac lets a program that is not in front nap: its timers and sleeps run late. Switched off for this run, to see how
+# much of what fails is that.
+defaults write -g NSAppSleepDisabled -bool YES
 mkdir -p shots
 limit 1500 "$bin/WindowTest" "$PWD/shots" 30 > window.log 2> /dev/null
 wcode=$?
@@ -57,4 +60,6 @@ grep -E "FAILED" window.log | sed -E 's/^ +//' | cut -c 1-150 | sort | uniq -c |
 grep -E '^    [a-z]' window.log | cut -c 1-110 | sort | uniq -c | sort -rn | head -n 25 >> "$out"
 if [ $wcode -gt 128 ]; then where "$bin/WindowTest" "$PWD/shots" 30 >> "$out"; fi
 
+echo "---- window.log"
+cat window.log
 [ "$failed" = "0" ] && [ "$crashed" = "0" ] && [ "$code" = "0" ] && [ "$wcode" = "0" ]
