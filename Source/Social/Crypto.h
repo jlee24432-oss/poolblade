@@ -1,5 +1,6 @@
-// Identity and encryption, using Windows' own cryptography (CNG). Nothing is invented here: ECDSA and ECDH on P-256,
-// SHA-256, AES-256-GCM, and DPAPI to keep the private key readable only by this Windows user.
+// Identity and encryption, using the system's own cryptography: Windows' CNG in Crypto_win.cpp, Apple's Security and
+// CommonCrypto in Crypto_mac.cpp. Nothing is invented here: ECDSA and ECDH on P-256, SHA-256, AES-256-GCM, and the
+// private key readable only by this user (DPAPI on Windows, a file of the user's own on a Mac). Both make the same bytes.
 #pragma once
 #include <juce_core/juce_core.h>
 #include <array>

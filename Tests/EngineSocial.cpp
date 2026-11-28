@@ -8,6 +8,9 @@ using namespace lb;
 using namespace lbtest;
 using namespace lb::social;
 
+// SHA-256 of a sealed message, as Windows' cryptography made it (see the test that uses it)
+static const char* const kSealedByWindows = "e9895acb8626da071134e6027164f69251f4d3bc65b5b967d63bced8e5e9fdbb";
+
 namespace
 {
 Project shape (const Project& p)      // without what is private to a person
@@ -199,6 +202,58 @@ TEST ("crypto: streams refuse tampering, replay, reordering and the wrong key")
     }
     Cipher a (c1), b (s1);
     CHECK (! b.open (a.seal (abc), out));
+}
+
+// Each system has its own cryptography under Social/Crypto.h. These answers do not come from either: they are the
+// published ones, and a signature and a sealed message that Windows made, so two systems that pass understand each other.
+TEST ("crypto: the published answers for AES-GCM, and what Windows signed and sealed")
+{
+    const auto bytes = [] (const char* hexText)
+    {
+        Bytes b;
+        b.loadFromHexString (hexText);
+        return b;
+    };
+    const auto text = [] (const Bytes& b) { return juce::String::toHexString (b.getData(), (int) b.getSize(), 0); };
+    // NIST's test cases 13 and 14 for AES-256-GCM: a key of zeros, a nonce of zeros, nothing and then sixteen zeros
+    const Hash zeros {};
+    Bytes out;
+    {
+        Cipher a (zeros), b (zeros);
+        const auto sealed = a.seal ({});
+        CHECK (text (sealed) == "530f8afbc74536b9a963b4f1c4cb738b");
+        CHECK (b.open (sealed, out) && out.isEmpty());
+    }
+    {
+        Cipher a (zeros), b (zeros);
+        const Bytes sixteen (16, true);
+        const auto sealed = a.seal (sixteen);
+        CHECK (text (sealed) == "cea7403d4d606b6e074ec5d3baf39d18d0d1c8a799996bf0265b98b5d48ab919");
+        CHECK (b.open (sealed, out) && out == sixteen);
+    }
+    // many blocks and a part of one, under a key that is not zeros, as the third message of a stream: sealed by Windows
+    {
+        Hash k {};
+        for (size_t i = 0; i < k.size(); ++i) k[i] = (juce::uint8) (i * 7 + 3);
+        Bytes long1 (5003);
+        for (size_t i = 0; i < long1.getSize(); ++i) long1[i] = (char) (i * 31 + i / 251);
+        Cipher a (k), b (k);
+        a.seal ({});
+        a.seal ({});
+        const auto sealed = a.seal (long1);
+        const auto print = hex (sha256 ({ &sealed }));
+        if (print != kSealedByWindows) std::printf ("    sealed: %s\n", print.toRawUTF8());
+        CHECK (print == kSealedByWindows);
+        CHECK (! b.open (sealed, out));      // it is the third, not the first
+    }
+    // a signature made by Windows' own ECDSA, with a key made for this and thrown away
+    const auto pub = bytes ("441fb209dc44b658519cb691b8994ac5c931c741b96e4fa2433cddca31e18db0ab7cb38dc5e47d89c95ae3fe7ab0d12e9655c5e0e5acaec60c90c232fb0f2eb6");
+    auto sig = bytes ("9b3771ac65c129ad444d1558206f86e0e0a8f5731bad0f30d5d99530daed7f03dc8a50e3ae85afeab4788e6c5e74cb9aa7eea4c560f863c45bc785168f1239b2");
+    const Bytes abc ("abc", 3);
+    const auto h = sha256 ({ &abc });
+    CHECK (Identity::verify (pub, h, sig));
+    static_cast<char*> (sig.getData())[40] ^= 1;
+    CHECK (! Identity::verify (pub, h, sig));
 }
 
 namespace

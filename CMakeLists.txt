@@ -98,6 +98,10 @@ if(WIN32)
     # C++/WinRT, for Bluetooth (App/Bluetooth_win)
     target_include_directories(lb_app SYSTEM PRIVATE "$ENV{WindowsSdkDir}Include/$ENV{WindowsSDKLibVersion}cppwinrt")
 endif()
+if(APPLE)
+    # Social/Crypto_mac.cpp: the keys are Apple's
+    target_link_libraries(lb_app PUBLIC "-framework Security")
+endif()
 target_compile_options(lb_app PRIVATE ${LB_WARN})
 
 # ---- the program
