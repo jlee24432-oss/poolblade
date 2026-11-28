@@ -476,3 +476,19 @@ failures, all in `MP3 and M4A`; no group crashes. `HostTest --clap`: 39 checks, 
 
 Found on the way, in code Windows shares and not fixed here: `SampleIndex::load` can damage the heap when the kept
 index file is damaged in a particular way (seen when the samples test's damaged files changed).
+
+## The engine tests pass on a Mac
+
+With `Engine/MediaEncoder_mac.cpp` the last failing group is gone. On the Apple Silicon Mac: **`EngineTest`, 280 tests
+and 3,635,003 checks, no failures and no group that crashes; `HostTest --clap`, 39 checks, none failed.**
+
+- **M4A** is written and read by Apple's AudioToolbox.
+- **MP3** is written by LAME (the user's choice; Apple has no MP3 encoder). It is not kept in this repository: the build
+  looks for it (`brew install lame`) and without it refuses MP3 in plain words while the rest works. Homebrew's LAME
+  also reads MP3 through mpg123, so both are built in. Both are LGPL: a Mac package handed to others has to carry
+  their licence texts.
+
+Not run on a Mac yet: `WindowTest` (it needs a screen; GitHub's Macs have a desktop, untried), `HostTest` beyond
+`--clap` (there are no other makers' plug-ins there), and the Homebrew plug-ins' own builds. Still stand-ins there, so
+missing in the program itself: `Os`, `Perf`, `CrashLog`, `Secrets`, `Pointer`, `Gamepad`, `Bluetooth`, `PluginProcess`,
+`ClapWindow`, `FactoryScan`, `Loopback`, `PluginDevice`, `StemNet`, `Wire`, `Remote`. And nobody has seen or heard it.

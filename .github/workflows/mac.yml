@@ -25,7 +25,7 @@ jobs:
   build:
     name: Apple Silicon
     runs-on: macos-15
-    timeout-minutes: 45
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
 
@@ -105,4 +105,5 @@ jobs:
           path: |
             engine.log
             host.log
+            window.log
             mac-results.txt

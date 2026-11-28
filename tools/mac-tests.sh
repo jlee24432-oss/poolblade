@@ -7,8 +7,11 @@ out=mac-results.txt
 : > "$out"
 # gives up on a command after so many seconds (macOS has no timeout of its own)
 limit() { perl -e 'alarm shift; exec @ARGV' "$@"; }
-where() {    # where <program> <argument>: the stack at the crash
-    limit 300 lldb -b -o "settings set target.run-args \"$2\"" -o "process launch -e /dev/null" -k "bt 30" -k "quit" -o "quit" "$1" < /dev/null 2>&1 \
+where() {    # where <program> <arguments>: the stack at the crash
+    local program="$1" said=""
+    shift
+    for a in "$@"; do said="$said \"$a\""; done
+    limit 900 lldb -b -o "settings set target.run-args$said" -o "process launch -e /dev/null" -k "bt 30" -k "quit" -o "quit" "$program" < /dev/null 2>&1 \
         | grep -E "stop reason|frame #" | sed -E 's/0x[0-9a-f]{16} //; s/ at \/Users\/runner\/work\/[^/]+\/[^/]+\// at /' | head -n 32
 }
 
@@ -41,4 +44,15 @@ echo "== HostTest --clap ended with $code; last: $(tail -n 1 host.log | cut -c 1
 grep -E "FAILED" host.log | sort | uniq -c | head -n 20 >> "$out"
 if [ $code -gt 128 ]; then where "$bin/HostTest" --clap >> "$out"; fi
 
-[ "$failed" = "0" ] && [ "$crashed" = "0" ] && [ "$code" = "0" ]
+# The window tests need a screen: GitHub's Macs have a desktop. Thirty seconds of random use at the end, as on Windows.
+mkdir -p shots
+limit 1500 "$bin/WindowTest" "$PWD/shots" 30 > window.log 2> /dev/null
+wcode=$?
+echo "== WindowTest ended with $wcode; last: $(tail -n 1 window.log | cut -c 1-120)" >> "$out"
+echo "sections: $(grep -c -E ' ok +[0-9]+ ms$' window.log) ok, $(grep -c -E ' FAIL +[0-9]+ ms$' window.log) failed" >> "$out"
+grep -E ' FAIL +[0-9]+ ms$' window.log | sed -E 's/ +FAIL +[0-9]+ ms$//' | cut -c 1-60 | tr '\n' ';' >> "$out"
+echo >> "$out"
+grep -E "FAILED" window.log | sed -E 's/^ +//' | cut -c 1-150 | sort | uniq -c | sort -rn | head -n 150 >> "$out"
+if [ $wcode -gt 128 ]; then where "$bin/WindowTest" "$PWD/shots" 30 >> "$out"; fi
+
+[ "$failed" = "0" ] && [ "$crashed" = "0" ] && [ "$code" = "0" ] && [ "$wcode" = "0" ]

@@ -119,6 +119,32 @@ bool keyFrom (const std::string& w, int& key, bool& minor, bool& sure)
     minor = minor && ! rest.empty() && rest != "maj" && rest != "major";
     return true;
 }
+
+// A string of the kept file, or false where it is cut short or is not sound text. The stream's own readString takes the bytes
+// as they are, and a damaged one that promises more bytes than there are makes every later step through it run past its end.
+bool readText (juce::MemoryInputStream& in, juce::String& out)
+{
+    const auto left = (size_t) in.getNumBytesRemaining();
+    if (left == 0) return false;
+    const auto* at = static_cast<const char*> (in.getData()) + in.getPosition();
+    const auto* end = static_cast<const char*> (std::memchr (at, 0, left));
+    // no path is longer than this
+    if (end == nullptr || end - at > 100000) return false;
+    // JUCE's own check does not look at the bytes that follow the first of a letter, so those are checked here
+    for (const auto* p = at; p < end;)
+    {
+        const auto first = (unsigned char) *p++;
+        if (first < 0x80) continue;
+        const int more = first < 0xc2 ? 0 : first < 0xe0 ? 1 : first < 0xf0 ? 2 : first <= 0xf4 ? 3 : 0;
+        if (more == 0 || end - p < more) return false;
+        for (int i = 0; i < more; ++i)
+            if (((unsigned char) *p++ & 0xc0) != 0x80) return false;
+    }
+    if (! juce::CharPointer_UTF8::isValidString (at, (int) (end - at))) return false;
+    out =juce::String (juce::CharPointer_UTF8 (at), juce::CharPointer_UTF8 (end));
+    in.setPosition (in.getPosition() + (end - at) + 1);
+    return true;
+}
 }
 
 juce::String sampleKindName (SampleKind k)
@@ -448,31 +474,35 @@ void SampleIndex::load()
     juce::MemoryBlock b;
     if (! cache.existsAsFile() || ! cache.loadFileAsData (b)) return;
     juce::MemoryInputStream in (b, false);
-    if (in.readInt() != kMagic) return;
+    // nothing is taken from the file on trust: every number and string is checked against what is left of it
+    const auto left = [&in] { return in.getNumBytesRemaining(); };
+    if (left() < 8 || in.readInt() != kMagic) return;
     auto c = std::make_shared<Contents>();
     const int folders = in.readInt();
     if (folders < 0 || folders > 250) return;
     for (int i = 0; i < folders; ++i)
     {
-        const auto name = in.readString(), path = in.readString();
-        if (! juce::File::isAbsolutePath (path)) return;
+        juce::String name, path;
+        if (! readText (in, name) || ! readText (in, path) || ! juce::File::isAbsolutePath (path)) return;
         c->folders.push_back ({ name, juce::File (path) });
     }
-    c->duplicates = in.readInt();
-    c->locked = in.readInt();
+    if (left() < 12) return;
+    c->duplicates = std::max (0, in.readInt());
+    c->locked = std::max (0, in.readInt());
     const int n = in.readInt();
     if (n < 0 || n > (int) kMost) return;
-    for (int i = 0; i < n && ! in.isExhausted(); ++i)
+    for (int i = 0; i < n; ++i)
     {
+        // a sample that is cut short or is not sound ends the list: what came before it is kept
         Sample s;
-        s.path = in.readString();
+        if (! readText (in, s.path) || left() < 18) break;
         s.size = in.readInt64();
         s.time = in.readInt64();
         s.source = (juce::uint8) in.readByte();
         s.cloud = in.readBool();
         if (s.source >= c->folders.size()) continue;
         const auto root = c->folders[s.source].folder.getFullPathName();
-        if (! s.path.startsWith (root)) continue;
+        if (! s.path.startsWith (root) || s.path.length() <= root.length()) continue;
         describeSample (s, s.path.substring (root.length() + (root.endsWithChar ('\\') ? 0 : 1)));
         c->samples.push_back (std::move (s));
     }

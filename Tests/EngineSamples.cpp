@@ -98,16 +98,60 @@ TEST ("samples: scanning, doubles, searching and the kept list")
     // a damaged one is ignored, or read as far as it goes
     juce::MemoryBlock b;
     kept.loadFileAsData (b);
-    juce::Random r (8);
-    for (int i = 0; i < 300; ++i)
+    // every letter of a path as long as its first byte says, so that no step through it runs past its end
+    const auto sound = [] (const juce::String& text)
     {
-        auto d = b;
-        for (int k = 0; k < 4; ++k) d[r.nextInt ((int) d.getSize())] = (char) r.nextInt (256);
-        if (i % 3 == 0) d.setSize ((size_t) r.nextInt ((int) d.getSize()));
-        kept.replaceWithData (d.getData(), d.getSize());
+        const auto* p = text.toRawUTF8();
+        const auto* end = p + std::strlen (p);
+        while (p < end)
+        {
+            const auto first = (unsigned char) *p++;
+            const int more = first < 0x80 ? 0 : first < 0xe0 ? 1 : first < 0xf0 ? 2 : 3;
+            if ((first >= 0x80 && first < 0xc2) || first > 0xf4 || end - p < more) return false;
+            for (int i = 0; i < more; ++i)
+                if (((unsigned char) *p++ & 0xc0) != 0x80) return false;
+        }
+        return true;
+    };
+    const auto reads = [&kept, &sound] (const juce::MemoryBlock& d)
+    {
+        {
+            juce::FileOutputStream o (kept);
+            o.setPosition (0);
+            o.truncate();
+            o.write (d.getData(), d.getSize());
+        }
         SampleIndex z (kept);
         z.load();
-        for (auto& s : z.get()->samples) CHECK (s.source < z.get()->folders.size());
+        const auto got = z.get();
+        for (auto& f : got->folders) CHECK (sound (f.name) && sound (f.folder.getFullPathName()));
+        for (auto& s : got->samples) CHECK (s.source < got->folders.size() && sound (s.path));
+    };
+    // by chance. Which bytes are hit depends on the seed and on the temporary folder's name, so more than one seed
+    for (const int seed : { 8, 9 })
+    {
+        juce::Random r (seed);
+        for (int i = 0; i < 300; ++i)
+        {
+            auto d = b;
+            for (int k = 0; k < 4; ++k) d[r.nextInt ((int) d.getSize())] = (char) r.nextInt (256);
+            if (i % 3 == 0) d.setSize ((size_t) r.nextInt ((int) d.getSize()));
+            reads (d);
+        }
+    }
+    // and not by chance. Each byte in turn becomes the first of a letter four bytes long, which the bytes after it are
+    // not: stepping through such text once ran past its end and broke the heap. Then the file cut short at every length.
+    for (size_t at = 0; at < b.getSize(); ++at)
+    {
+        auto d = b;
+        d[at] = (char) (unsigned char) 0xf0;
+        reads (d);
+    }
+    for (size_t size = 0; size < b.getSize(); ++size)
+    {
+        auto d = b;
+        d.setSize (size);
+        reads (d);
     }
     // nothing that was scanned has changed
     CHECK_EQ ((int) root.getChildFile ("a/copy/Kick Punch.wav").getSize(), 1000);
