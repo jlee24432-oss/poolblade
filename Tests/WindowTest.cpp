@@ -29,6 +29,13 @@
 
 using namespace lb;
 
+// the program beside this test, as this system names it
+#if JUCE_WINDOWS
+static const char* const kProgram = "Loopblade.exe";
+#else
+static const char* const kProgram = "Loopblade";
+#endif
+
 namespace lbtest
 {
 std::vector<Test>& tests()
@@ -2932,7 +2939,7 @@ void testLivePilotDefault()
 {
     const auto base = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("lb-livepilot-default");
     base.deleteRecursively();
-    const auto exe = juce::File::getSpecialLocation (juce::File::currentExecutableFile).getSiblingFile ("Loopblade.exe");
+    const auto exe = juce::File::getSpecialLocation (juce::File::currentExecutableFile).getSiblingFile (kProgram);
     const auto with = [&] (const char* name, const juce::String& settingsXml)
     {
         const auto d = base.getChildFile (name);
@@ -6119,7 +6126,7 @@ int realLife()
     dataFolder = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("loopblade-real");
     dataFolder.deleteRecursively();
     const double t0 = clock();
-    Studio s (dataFolder, juce::File::getSpecialLocation (juce::File::currentExecutableFile).getSiblingFile ("Loopblade.exe"), false);
+    Studio s (dataFolder, juce::File::getSpecialLocation (juce::File::currentExecutableFile).getSiblingFile (kProgram), false);
     s.settings.setValue ("toured", true);
     s.settings.setValue ("allBlades", true);
     const double t1 = clock();
@@ -6303,7 +6310,7 @@ int main (int argc, char** argv)
     dataFolder = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("loopblade-windowtest");
     dataFolder.deleteRecursively();
     {
-        const auto exe = juce::File::getSpecialLocation (juce::File::currentExecutableFile).getSiblingFile ("Loopblade.exe");
+        const auto exe = juce::File::getSpecialLocation (juce::File::currentExecutableFile).getSiblingFile (kProgram);
         Studio s (dataFolder, exe, false);
         s.settings.setValue ("toured", true);
         s.settings.setValue ("allBlades", true);      // every blade, as the checks that click them expect; the two-blade loop has its own
@@ -6386,7 +6393,7 @@ int main (int argc, char** argv)
     }
     {
         // a second start: the list comes from disk, after the pages exist
-        Studio s (dataFolder, juce::File::getSpecialLocation (juce::File::currentExecutableFile).getSiblingFile ("Loopblade.exe"), false);
+        Studio s (dataFolder, juce::File::getSpecialLocation (juce::File::currentExecutableFile).getSiblingFile (kProgram), false);
         MainComponent m (s);
         m.setSize (1440, 860);
         s.library.start (PluginLibrary::defaultFolders());

@@ -31,6 +31,13 @@
 
 using namespace lb;
 
+// the program beside this test, as this system names it
+#if JUCE_WINDOWS
+static const char* const kProgram = "Loopblade.exe";
+#else
+static const char* const kProgram = "Loopblade";
+#endif
+
 namespace
 {
 juce::uint32 thisProcess()
@@ -2339,7 +2346,7 @@ int scanMany()
 int crashOnPurpose()
 {
     std::setvbuf (stdout, nullptr, _IONBF, 0);
-    const auto program = exe().getSiblingFile ("Loopblade.exe");
+    const auto program = exe().getSiblingFile (kProgram);
     struct Way
     {
         int how;
@@ -2397,7 +2404,7 @@ int startupTime()
     work.deleteRecursively();
     work.createDirectory();
     cache.copyFileTo (work.getChildFile ("plugins.xml"));
-    const auto program = exe().getSiblingFile ("Loopblade.exe");
+    const auto program = exe().getSiblingFile (kProgram);
     std::vector<double> took;
     for (int run = 0; run < 4; ++run)
     {
