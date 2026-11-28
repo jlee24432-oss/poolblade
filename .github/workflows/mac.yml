@@ -16,6 +16,11 @@ concurrency:
 permissions:
   contents: read
 
+# Without this a step that pipes its output (the build into tee) would count as passed whatever the build said
+defaults:
+  run:
+    shell: bash
+
 jobs:
   build:
     name: Apple Silicon
@@ -54,6 +59,13 @@ jobs:
             grep -E "error:" build.log | sed -E 's/^.*(Source|Tests|Homebrew)\//\1\//; s/:[0-9]+:[0-9]+:.*$//' | sort | uniq -c | sort -rn | head -60
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+          # the same, shorter, as notes anyone can read on the run's page without signing in
+          grep -E "error:" build.log | sed -E 's/^.*(Source|Tests|Homebrew|JUCE)\//\1\//' | sort -u | head -150 > errors.txt
+          split -l 30 errors.txt part-
+          for f in part-*; do
+            printf '::error title=Did not compile (%s)::%s\n' "$f" "$(sed 's/%/%25/g' "$f" | awk '{printf "%s%%0A", $0}')"
+          done
+          printf '::notice title=Build::%s\n' "$(grep -c 'error:' build.log) error lines, $(grep -cE '^FAILED' build.log) failed steps; last line: $(tail -n 1 build.log)"
 
       - name: Keep the build log
         if: always()
