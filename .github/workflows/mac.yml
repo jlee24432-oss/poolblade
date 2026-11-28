@@ -62,9 +62,33 @@ jobs:
           name: build-log
           path: build.log
 
+      # The log of a run can only be read by someone signed in, so each test also leaves a short note on the run's
+      # page: how it ended, its last lines and the first checks that failed.
       - name: EngineTest
-        run: ./build-Mac/bin/EngineTest 2> engine.err | tail -40
+        run: |
+          set +e
+          ./build-Mac/bin/EngineTest > engine.log 2> engine.err
+          code=$?
+          { echo "ended with $code"; tail -n 4 engine.log; grep -i -m 25 "fail" engine.log; } > note.txt
+          printf '::notice title=EngineTest::%s\n' "$(sed 's/%/%25/g' note.txt | awk '{printf "%s%%0A", $0}')"
+          exit $code
 
       # Plug-in runs print private account details on stderr: it is never shown
       - name: HostTest, our own CLAP plug-in
-        run: ./build-Mac/bin/HostTest --clap 2> /dev/null | tail -20
+        if: always()
+        run: |
+          set +e
+          ./build-Mac/bin/HostTest --clap > host.log 2> /dev/null
+          code=$?
+          { echo "ended with $code"; tail -n 4 host.log; grep -i -m 25 "fail" host.log; } > note.txt
+          printf '::notice title=HostTest --clap::%s\n' "$(sed 's/%/%25/g' note.txt | awk '{printf "%s%%0A", $0}')"
+          exit $code
+
+      - name: Keep the test logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-logs
+          path: |
+            engine.log
+            host.log
