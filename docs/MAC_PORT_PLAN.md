@@ -432,3 +432,25 @@ listening to each.
 Tests after these changes, normal builds: MSVC `HostTest` plain (33 of 34, as before: Loopcloud Drum), `--clap`,
 `--apart` and `--scan1000`, `WindowTest`'s `plug-ins`, `settings` and `foundation` sections; Clang `HostTest --clap`.
 The Homebrew plug-ins build; their own tests were not run. `EngineTest` was not run again. No full sweep.
+
+## The first builds on a Mac
+
+Built on one of GitHub's Apple Silicon Macs (`.github/workflows/mac.yml`, macOS 15, Apple's Clang, JUCE 8.0.4 as it is,
+sse2neon 1.7.0 fetched there). Nobody has seen its window or heard it: this is what compiles and what the tests say.
+
+**It builds.** The program, `EngineTest`, `HostTest`, `WindowTest` and the CLAP test plug-in all compile and link, with
+warnings as errors. JUCE 8.0.4 needed no change and no special switch under Apple's Clang, unlike Clang 23 on Windows.
+Getting there took three rounds: the sse2neon header's warning about an old GCC; a `const timeval` handed to `select`;
+and Windows calls used directly in the tests, now behind `_WIN32`.
+
+**The tests do not pass yet.** Both end with a crash (exit 139):
+
+- `EngineTest` goes down in `hub:`, as the stand-in build did on Windows: there is no identity without `Crypto`.
+  Before that it fails checks in `crates:` and `rekordbox:` (paths written the Windows way, `Q:\`) and at
+  `EngineDsp.cpp:506` (writing a sound file in some kind that has no encoder here). What comes after `hub:` is not known.
+- `HostTest --clap` fails `window()` six times, as expected (the test plug-in has no window off Windows), then crashes.
+
+Weaker on the Mac for now, and said so in the code: the audio-thread trap sees only `new` and `delete`; the test
+plug-in has no window; finding and moving another process's window is not tested.
+
+The run's log can only be read when signed in to GitHub, so each step leaves its result as a note on the run's page.
