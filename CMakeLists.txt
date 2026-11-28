@@ -90,6 +90,21 @@ target_link_libraries(lb_engine PUBLIC lb_juce)
 if(EXISTS "${CMAKE_SOURCE_DIR}/deps/sse2neon/sse2neon.h")
     target_include_directories(lb_engine SYSTEM PUBLIC deps/sse2neon)      # Engine/Simd.h, on ARM
 endif()
+if(APPLE)
+    # Engine/MediaEncoder_mac.cpp: M4A by Apple's AudioToolbox. Apple has no MP3 encoder, so LAME writes MP3 when it is
+    # there (brew install lame, then configure again); without it MP3 is refused in plain words and the rest works.
+    target_link_libraries(lb_engine PUBLIC "-framework AudioToolbox")
+    find_path(LB_LAME_INCLUDE lame/lame.h HINTS /opt/homebrew/include /usr/local/include)
+    find_library(LB_LAME_LIBRARY NAMES libmp3lame.a mp3lame HINTS /opt/homebrew/lib /usr/local/lib)
+    if(LB_LAME_INCLUDE AND LB_LAME_LIBRARY)
+        message(STATUS "MP3 writing: LAME at ${LB_LAME_LIBRARY}")
+        target_compile_definitions(lb_engine PRIVATE LB_WITH_LAME=1)
+        target_include_directories(lb_engine SYSTEM PRIVATE ${LB_LAME_INCLUDE})
+        target_link_libraries(lb_engine PUBLIC ${LB_LAME_LIBRARY})
+    else()
+        message(STATUS "MP3 writing: off, LAME was not found")
+    endif()
+endif()
 target_compile_options(lb_engine PRIVATE ${LB_WARN})
 
 add_library(lb_app STATIC ${LB_APP})

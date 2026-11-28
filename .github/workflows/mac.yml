@@ -39,8 +39,14 @@ jobs:
           mkdir -p deps/sse2neon
           curl -fsSL -o deps/sse2neon/sse2neon.h https://raw.githubusercontent.com/DLTcollab/sse2neon/v1.7.0/sse2neon.h
 
+      # Apple has no MP3 encoder; LAME is one. It is installed on this Mac only.
+      - name: Fetch LAME
+        run: brew list lame > /dev/null 2>&1 || brew install lame
+
       - name: Configure
-        run: cmake -S . -B build-Mac -G Ninja -DCMAKE_BUILD_TYPE=Release -DLB_JUCE="$RUNNER_TEMP/JUCE"
+        run: |
+          cmake -S . -B build-Mac -G Ninja -DCMAKE_BUILD_TYPE=Release -DLB_JUCE="$RUNNER_TEMP/JUCE" | tee configure.log
+          printf '::notice title=Configure::%s\n' "$(grep 'MP3 writing' configure.log)"
 
       # -k 0: carry on past errors, so one run shows everything that does not compile yet
       - name: Build

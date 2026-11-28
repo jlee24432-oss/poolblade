@@ -454,3 +454,25 @@ Weaker on the Mac for now, and said so in the code: the audio-thread trap sees o
 plug-in has no window; finding and moving another process's window is not tested.
 
 The run's log can only be read when signed in to GitHub, so each step leaves its result as a note on the run's page.
+
+## The tests on a Mac, after the first fixes
+
+`tools/mac-tests.sh` runs `EngineTest` a group at a time (a crash in one no longer hides the rest, and says where it
+was) and then `HostTest --clap`. On the Apple Silicon Mac: **280 tests and 3,634,984 checks run to the end, with 12
+failures, all in `MP3 and M4A`; no group crashes. `HostTest --clap`: 39 checks, none failed.**
+
+- **Paths.** A drive for CD players and a rekordbox collection were read with Windows' backslashes whatever the system;
+  now in the system's own way (`DjLibrary.cpp`, `Rekordbox.cpp`). Windows' long-path prefix is given on Windows only.
+- **Encryption** is `Social/Crypto_mac.cpp`: Apple's Security for the keys, CommonCrypto for SHA-256 and AES, and the
+  GCM mode written out by hand on Apple's AES (the user's choice; Apple gives C++ none). The private key is a file only
+  this Mac user can read, not the Keychain. One test holds both systems to the same bytes: NIST's cases 13 and 14, a
+  5,003-byte message sealed by Windows, a signature made by Windows. Not tested by anything: that a Mac and a PC agree
+  on the keys of a live connection (ECDH and what is derived from it). Only two real machines can show that.
+- **Faults in a plug-in.** `canContainFaults()` is false off Windows: a plug-in that faults inside the program takes it
+  down, until plug-ins run in a process of their own there. `HostTest --clap` skips that one case, and the parts that
+  need a plug-in's window or a second process, which is why it makes 39 checks there and 84 on Windows.
+- **Still failing: `MP3 and M4A`.** There is no `MediaEncoder_mac` yet. macOS can write M4A (AAC) but has no MP3 encoder
+  of its own, so what the Mac offers for MP3 is a decision, not only code.
+
+Found on the way, in code Windows shares and not fixed here: `SampleIndex::load` can damage the heap when the kept
+index file is damaged in a particular way (seen when the samples test's damaged files changed).
