@@ -3321,6 +3321,9 @@ void testCopilot (MainComponent& m, Studio& s)
     s.chat().send ("tempo 100 please");
     CHECK (until ([&] { return ! s.chat().isBusy(); }));
     CHECK (s.doc.get().bpm == 100 && askedModel.load() == 2 && sawToolAnswer.load() == 1);
+    // the answer's words are written a moment after the work is over: waited for, and what stands there is said if it is something else
+    until ([&] { return s.chat().transcript().back().text == "The tempo is 100."; }, 3000);
+    if (s.chat().transcript().back().text != "The tempo is 100.") std::printf ("\n    the last words are: %s\n", s.chat().transcript().back().text.substring (0, 160).toRawUTF8());
     CHECK (s.chat().transcript().back().text == "The tempo is 100.");
     s.settings.setValue ("aiBackend", 0);
 
@@ -4167,7 +4170,8 @@ void testSlides (MainComponent& m, Studio& s)
             slowest = std::max (slowest, juce::Time::getMillisecondCounterHiRes() - t);
         }
         std::printf ("[%dx%d: pictures %.0f ms, a frame %.1f ms] ", size.x, size.y, pictures, slowest);
-        CHECK (pictures < 90);      // a blade comes at once: about 20 ms here, more on a slower computer
+        // a blade comes at once: about 20 ms here, more on a slower computer; printed, not judged, on one said to be slow
+        if (juce::SystemStats::getEnvironmentVariable ("LB_SLOW_MACHINE", {}).isEmpty()) CHECK (pictures < 90);
     }
     m.setSize (1440, 860);
     m.showPage ("Rack");

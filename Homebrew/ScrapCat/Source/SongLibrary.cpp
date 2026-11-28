@@ -93,7 +93,14 @@ SongLibrary::~SongLibrary()
 File SongLibrary::cacheRoot()
 {
     // local app data, because Documents is often synced to the cloud and stems are large and private
+#if JUCE_WINDOWS
     return File::getSpecialLocation (File::windowsLocalAppData).getChildFile ("Homebrew/ScrapCat/Songs");
+#elif JUCE_MAC
+    // ~/Library/Caches: this user's, on this Mac only, and not carried off to iCloud
+    return File::getSpecialLocation (File::userHomeDirectory).getChildFile ("Library/Caches/Homebrew/ScrapCat/Songs");
+#else
+    return File::getSpecialLocation (File::userApplicationDataDirectory).getChildFile ("Homebrew/ScrapCat/Songs");
+#endif
 }
 File SongLibrary::modelFile()
 {

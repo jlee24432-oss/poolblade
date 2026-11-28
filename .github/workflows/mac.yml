@@ -81,6 +81,24 @@ jobs:
           name: build-log
           path: build.log
 
+      # Loopblade's own seven plug-ins, as VST3s, put beside the program as on Windows. A failure here does not stop
+      # the tests: they then say the plug-ins are missing.
+      - name: Build the Homebrew plug-ins
+        continue-on-error: true
+        run: |
+          cmake -S Homebrew -B build-Homebrew -G Ninja -DCMAKE_BUILD_TYPE=Release -DHOMEBREW_JUCE="$RUNNER_TEMP/JUCE" > homebrew-configure.log
+          set +e
+          cmake --build build-Homebrew --target Acid3_VST3 Beat8_VST3 Grain6_VST3 Punch12_VST3 Voice4_VST3 ScrapCat_VST3 Trivet_VST3 -- -k 0 > homebrew.log 2>&1
+          code=$?
+          if [ $code -ne 0 ]; then
+            grep -E "error:|^ld: |Undefined symbols|^  \"_|referenced from|duplicate symbol" homebrew.log | sed -E 's/^.*(Homebrew|JUCE)\//\1\//' | sort -u | head -90 > errors.txt
+            split -l 30 errors.txt hb-
+            for f in hb-*; do
+              printf '::error title=Homebrew did not compile (%s)::%s\n' "$f" "$(sed 's/%/%25/g' "$f" | awk '{printf "%s%%0A", $0}')"
+            done
+          fi
+          printf '::notice title=Homebrew plug-ins beside the program::%s\n' "$(bash tools/bundle-homebrew.sh build-Homebrew build-Mac/bin | tr '\n' ' ')"
+          exit $code
       # The log of a run can only be read by someone signed in, so the results are also left as notes on the run's
       # page (ten at most to a step).
       - name: Tests
@@ -107,37 +125,3 @@ jobs:
             host.log
             window.log
             mac-results.txt
-
-  # Loopblade's own seven plug-ins, built as VST3s on a Mac of their own so the two builds run side by side.
-  homebrew:
-    name: Homebrew plug-ins
-    runs-on: macos-15
-    timeout-minutes: 75
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Fetch JUCE 8.0.4
-        run: git clone --depth 1 --branch 8.0.4 https://github.com/juce-framework/JUCE.git "$RUNNER_TEMP/JUCE"
-
-      - name: Configure
-        run: cmake -S Homebrew -B build-Homebrew -G Ninja -DCMAKE_BUILD_TYPE=Release -DHOMEBREW_JUCE="$RUNNER_TEMP/JUCE"
-
-      # only the plug-ins themselves, not their test programs; -k 0 to see everything that does not compile
-      - name: Build
-        run: cmake --build build-Homebrew --target Acid3_VST3 Beat8_VST3 Grain6_VST3 Punch12_VST3 Voice4_VST3 ScrapCat_VST3 Trivet_VST3 -- -k 0 2>&1 | tee homebrew.log
-
-      - name: What did not compile
-        if: failure()
-        run: |
-          grep -E "error:|^ld: |Undefined symbols|^  \"_|referenced from|duplicate symbol" homebrew.log | sed -E 's/^.*(Homebrew|JUCE)\//\1\//' | sort -u | head -150 > errors.txt
-          split -l 30 errors.txt part-
-          for f in part-*; do
-            printf '::error title=Homebrew did not compile (%s)::%s\n' "$f" "$(sed 's/%/%25/g' "$f" | awk '{printf "%s%%0A", $0}')"
-          done
-          printf '::notice title=Homebrew build::%s\n' "$(grep -c 'error:' homebrew.log) error lines, $(grep -cE '^FAILED' homebrew.log) failed steps"
-
-      - name: What was made
-        if: always()
-        run: |
-          made=$(find build-Homebrew -name "*.vst3" -maxdepth 6 -type d | sed -E 's/^.*\///' | sort | tr '\n' ' ')
-          printf '::notice title=Homebrew plug-ins made::%s\n' "$made"
