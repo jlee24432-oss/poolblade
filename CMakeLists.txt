@@ -95,7 +95,16 @@ if(APPLE)
     # there (brew install lame, then configure again); without it MP3 is refused in plain words and the rest works.
     target_link_libraries(lb_engine PUBLIC "-framework AudioToolbox")
     find_path(LB_LAME_INCLUDE lame/lame.h HINTS /opt/homebrew/include /usr/local/include)
-    find_library(LB_LAME_LIBRARY NAMES libmp3lame.a mp3lame HINTS /opt/homebrew/lib /usr/local/lib)
+    # Homebrew's LAME can also read MP3, through mpg123, so built in whole it needs that library beside it. Both built
+    # in when both are there as .a files; otherwise LAME as a shared library, which brings its own.
+    find_library(LB_LAME_STATIC libmp3lame.a HINTS /opt/homebrew/lib /usr/local/lib)
+    find_library(LB_MPG123_STATIC libmpg123.a HINTS /opt/homebrew/lib /usr/local/lib)
+    if(LB_LAME_STATIC AND LB_MPG123_STATIC)
+        set(LB_LAME_LIBRARY ${LB_LAME_STATIC} ${LB_MPG123_STATIC})
+    else()
+        find_library(LB_LAME_SHARED mp3lame HINTS /opt/homebrew/lib /usr/local/lib)
+        set(LB_LAME_LIBRARY ${LB_LAME_SHARED})
+    endif()
     if(LB_LAME_INCLUDE AND LB_LAME_LIBRARY)
         message(STATUS "MP3 writing: LAME at ${LB_LAME_LIBRARY}")
         target_compile_definitions(lb_engine PRIVATE LB_WITH_LAME=1)
