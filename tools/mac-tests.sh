@@ -50,7 +50,25 @@ if [ $code -gt 128 ]; then where "$bin/HostTest" --clap >> "$out"; fi
 defaults write -g NSAppSleepDisabled -bool YES
 mkdir -p shots
 # GitHub's Macs draw at about twenty frames a second: what only judges speed prints its number and is not judged
-LB_SLOW_MACHINE=1 limit 1500 "$bin/WindowTest" "$PWD/shots" 30 > window.log 2> /dev/null
+# perl by name, not through limit: the number kept below must be the test's own
+LB_SLOW_MACHINE=1 perl -e 'alarm shift; exec @ARGV' 1500 "$bin/WindowTest" "$PWD/shots" 30 > window.log 2> /dev/null &
+wpid=$!
+# A menu closes itself when its program is not the one in front, and a program started from a script cannot put
+# itself in front on a new macOS: it has to be put there from outside. Asked again every few seconds, in case
+# something else takes the front; what was in front before, and the first refusal, go in the notes.
+front() { limit 20 osascript -e 'tell application "System Events" to get name of first process whose frontmost is true' 2>&1 | cut -c 1-100; }
+sleep 4
+echo "in front before asking: $(front)" >> "$out"
+asked=0
+while kill -0 $wpid 2> /dev/null; do
+    said=$(limit 20 osascript -e "tell application \"System Events\" to set frontmost of (first process whose unix id is $wpid) to true" 2>&1)
+    if [ $asked = 0 ]; then
+        echo "asked for the front: ${said:-done}; in front after: $(front)" | cut -c 1-200 >> "$out"
+        asked=1
+    fi
+    sleep 5
+done
+wait $wpid
 wcode=$?
 echo "== WindowTest ended with $wcode; last: $(tail -n 1 window.log | cut -c 1-120)" >> "$out"
 echo "sections: $(grep -c -E ' ok +[0-9]+ ms$' window.log) ok, $(grep -c -E ' FAIL +[0-9]+ ms$' window.log) failed" >> "$out"
