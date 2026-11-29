@@ -1614,8 +1614,10 @@ void testSocial (MainComponent& m, Studio& s)
     };
     auto press = [&] (const juce::String& title)
     {
+        // a button named for what it will do next (Mute, then Unmute) is renamed a moment after the press before
+        for (int i = 0; i < 150 && dynamic_cast<juce::Button*> (find (title)) == nullptr; ++i) pump (20);
         auto* b = dynamic_cast<juce::Button*> (find (title));
-        if (b == nullptr) std::printf ("    no button %s\n", title.toRawUTF8());
+        if (b == nullptr) std::printf ("\n    no button %s\n", title.toRawUTF8());
         CHECK (b != nullptr);
         if (b != nullptr) b->triggerClick();
         pump (120);
@@ -1654,7 +1656,7 @@ void testSocial (MainComponent& m, Studio& s)
         CHECK (m.social().isInVoice());
         hub->joinVoice (true);
         press ("Mute");
-        CHECK (! m.social().voice.isMicrophoneOn());
+        CHECK (waitFor ([&] { return ! m.social().voice.isMicrophoneOn(); }));
         press ("Unmute");
         press ("Work on this song together");
         CHECK (waitFor ([&] { return hub->togetherOffered(); }));
@@ -3860,6 +3862,7 @@ void testSessionFlow (MainComponent& m, Studio& s)
     for (int i = 0; i < 100 && s.engine.assets.facts (wav.getFullPathName()).bpm <= 0; ++i) pump (50);
     CHECK_NEAR (s.engine.assets.facts (wav.getFullPathName()).bpm, 100.0, 1.0);
     pump (50);
+    for (int i = 0; i < 150 && findButton (m, "Find tempo") == nullptr; ++i) pump (20);      // the clip's section is made at the next quiet moment
     auto* find = findButton (m, "Find tempo");
     CHECK (find != nullptr);
     if (find != nullptr) find->triggerClick();
@@ -4024,9 +4027,18 @@ void testPlugins (MainComponent& m, Studio& s)
     pump (20);
     for (int i = 0; i < 100 && window() == nullptr; ++i) pump (20);      // a slow machine takes longer to put it up
     w = window();
-    if (w != nullptr && (w->getScreenPosition() != juce::Point<int> (123, 145) || ! w->isAlwaysOnTop()))
-        std::printf ("\n    the window came back at %d,%d, on top %d\n", w->getScreenPosition().x, w->getScreenPosition().y, w->isAlwaysOnTop() ? 1 : 0);
-    CHECK (w != nullptr && w->getScreenPosition() == juce::Point<int> (123, 145) && w->isAlwaysOnTop());
+    // A window is kept wholly on its screen. On a small screen a large plug-in does not fit where the song says, and is
+    // then as near as it can be: that is said, with the sizes, and only a window that would have fitted is judged.
+    bool fits = true;
+    if (w != nullptr)
+    {
+        const auto area = juce::Desktop::getInstance().getDisplays().getDisplayForRect (w->getScreenBounds())->userArea;
+        fits = area.contains (w->getScreenBounds().withPosition (123, 145));
+        if (w->getScreenPosition() != juce::Point<int> (123, 145) || ! w->isAlwaysOnTop())
+            std::printf ("\n    the window came back at %d,%d, on top %d; it is %d by %d on a screen with %d,%d %d by %d free\n", w->getScreenPosition().x,
+                         w->getScreenPosition().y, w->isAlwaysOnTop() ? 1 : 0, w->getWidth(), w->getHeight(), area.getX(), area.getY(), area.getWidth(), area.getHeight());
+    }
+    CHECK (w != nullptr && (! fits || w->getScreenPosition() == juce::Point<int> (123, 145)) && w->isAlwaysOnTop());
     s.closeEditor (fx);
     s.library.setSandbox (ref, Sandbox::usual);
     pump (5);
@@ -4530,7 +4542,12 @@ void testFreezeAndDrops (MainComponent& m, Studio& s)
         pump (20);
         return peak;
     };
-    const float frozen = level();
+    float frozen = level();
+    for (int i = 0; i < 30 && frozen <= 0.01f; ++i)      // the frozen sound is read from its file in the background
+    {
+        pump (100);
+        frozen = level();
+    }
     s.doc.undo();
     pump (40);
     CHECK (! s.doc.get().track (track)->frozen.on());
@@ -5388,6 +5405,8 @@ void testNewest (MainComponent& m, Studio& s)
                 CHECK (pointsBefore >= 2);
                 click (*lfoPic, { lfoPic->getWidth() * 13 / 32, 12 });
                 pump (10);
+                // the song takes the new shape in a moment later
+                for (int i = 0; i < 100 && (int) ser::parseShape (line ("lfoDraw1")).points.size() == pointsBefore; ++i) pump (20);
                 CHECK_EQ ((int) ser::parseShape (line ("lfoDraw1")).points.size(), pointsBefore + 1);
             }
             auto* envPic = findTitled (m, "Envelope 2 shape");
