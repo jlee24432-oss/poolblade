@@ -59,8 +59,16 @@ wpid=$!
 front() { limit 20 osascript -e 'tell application "System Events" to get name of first process whose frontmost is true' 2>&1 | cut -c 1-100; }
 sleep 4
 echo "in front before asking: $(front)" >> "$out"
-asked=0
+asked=0; began=$SECONDS; stuck=0
 while kill -0 $wpid 2> /dev/null; do
+    # half as long again as a whole run takes: it is stuck. Where its main thread stands is noted, and it is stopped.
+    if [ $((SECONDS - began)) -gt 900 ]; then
+        stuck=1
+        echo "== WindowTest was stuck after fifteen minutes; its main thread:" >> "$out"
+        limit 60 sample $wpid 2 2> /dev/null | sed -n '/Call graph:/,/Total number in stack/p' | grep -v '^ *$' | cut -c 1-150 | sed -n '2,70p' >> "$out"
+        kill -9 $wpid
+        break
+    fi
     said=$(limit 20 osascript -e "tell application \"System Events\" to set frontmost of (first process whose unix id is $wpid) to true" 2>&1)
     if [ $asked = 0 ]; then
         echo "asked for the front: ${said:-done}; in front after: $(front)" | cut -c 1-200 >> "$out"
@@ -77,7 +85,7 @@ echo >> "$out"
 grep -E "FAILED" window.log | sed -E 's/^ +//' | cut -c 1-150 | sort | uniq -c | sort -rn | head -n 150 >> "$out"
 # what the tests said on the way ("no menu open for ...")
 grep -E '^    [a-z]' window.log | cut -c 1-110 | sort | uniq -c | sort -rn | head -n 25 >> "$out"
-if [ $wcode -gt 128 ]; then where "$bin/WindowTest" "$PWD/shots" 30 >> "$out"; fi
+if [ $wcode -gt 128 ] && [ $stuck = 0 ]; then where "$bin/WindowTest" "$PWD/shots" 30 >> "$out"; fi
 
 echo "---- window.log"
 cat window.log
