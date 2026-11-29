@@ -495,7 +495,7 @@ missing in the program itself: `Os`, `Perf`, `CrashLog`, `Secrets`, `Pointer`, `
 
 ## The window tests and the Homebrew plug-ins on a Mac
 
-**`WindowTest` runs on GitHub's Mac**: about 10,440 checks, 12 failing, 34 or 35 of its 39 sections passing. The seven
+**`WindowTest` runs on GitHub's Mac**: about 10,430 checks, 7 to 9 failing, 37 of its 39 sections passing. The seven
 Homebrew plug-ins **build on a Mac as VST3s** (one line had to change: SCRAPCAT's song cache) and are put beside the
 program by `tools/bundle-homebrew.sh`; the program scans and finds them.
 
@@ -504,11 +504,19 @@ Keychain), and the tests name the program as the system does (`Loopblade`, not `
 
 What still fails there, and what is known:
 
-- **Menus, ten or so checks.** A pop-up menu, and above all a menu inside a menu, is no longer open when the test goes
-  to pick from it. Asking to be the front program, re-asking five times a second and waiting three seconds changed
-  nothing. Not understood. Whether a person at a real Mac sees the same is the first thing to find out.
-- **Two checks behind the plug-ins** (a plug-in's window coming back where its song says; an opening given up): they
-  now wait and print what they find. Not yet read.
+- **Menus, seven to nine checks, and nothing else.** A pop-up menu that the test has to wait for, above all a menu
+  inside a menu, is no longer open when the test goes to pick from it; which ones varies from run to run. JUCE closes
+  a menu when its program is not the one in front, the same checks fail on Windows when the test is not in front, and
+  on that Mac the Finder is in front throughout. That is the likely cause, not a shown one. Tried, to no effect: asking
+  from inside, five times a second; waiting three seconds; asking System Events from outside (accepted, and the Finder
+  stayed in front). Tried, and worse: the test telling macOS it is an ordinary program with windows; a save panel of
+  the system's then never came back, and the test stood still in the menu bar's own event loop. Taken out again.
+  Whether a person at a real Mac sees menus close is still the first thing to find out.
+- **Fixed since:** an opening given up (the test waited, and a late machine had finished opening), five checks that
+  looked once after a fixed moment, and a plug-in's window on a screen too small for it (GitHub's has 1024 by 681 free,
+  the window is 1152 by 752; it is judged only where it would fit).
+- A window test that stands still is stopped after fifteen minutes and `tools/mac-tests.sh` notes where its main thread
+  stood.
 
 That Mac is shared, has no graphics card (about 21 frames a second) and is not sat at. Three checks that only judge
 speed are printed there and not judged (`LB_SLOW_MACHINE`): a press acted on within 14 ms, sixty presses of a hundredth

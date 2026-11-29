@@ -53,13 +53,12 @@ mkdir -p shots
 # perl by name, not through limit: the number kept below must be the test's own
 LB_SLOW_MACHINE=1 perl -e 'alarm shift; exec @ARGV' 1500 "$bin/WindowTest" "$PWD/shots" 30 > window.log 2> /dev/null &
 wpid=$!
-# A menu closes itself when its program is not the one in front, and a program started from a script cannot put
-# itself in front on a new macOS: it has to be put there from outside. Asked again every few seconds, in case
-# something else takes the front; what was in front before, and the first refusal, go in the notes.
-front() { limit 20 osascript -e 'tell application "System Events" to get name of first process whose frontmost is true' 2>&1 | cut -c 1-100; }
+# What is in front goes in the notes: a menu closes itself when its program is not. Asking System Events to bring the
+# test forward was tried and did nothing, and a test that tells macOS it is an ordinary program with windows then
+# stops for ever in a save panel of the system's, so neither is done.
 sleep 4
-echo "in front before asking: $(front)" >> "$out"
-asked=0; began=$SECONDS; stuck=0
+echo "in front: $(limit 20 osascript -e 'tell application "System Events" to get name of first process whose frontmost is true' 2>&1 | cut -c 1-100)" >> "$out"
+began=$SECONDS; stuck=0
 while kill -0 $wpid 2> /dev/null; do
     # half as long again as a whole run takes: it is stuck. Where its main thread stands is noted, and it is stopped.
     if [ $((SECONDS - began)) -gt 900 ]; then
@@ -68,11 +67,6 @@ while kill -0 $wpid 2> /dev/null; do
         limit 60 sample $wpid 2 2> /dev/null | sed -n '/Call graph:/,/Total number in stack/p' | grep -v '^ *$' | cut -c 1-150 | sed -n '2,70p' >> "$out"
         kill -9 $wpid
         break
-    fi
-    said=$(limit 20 osascript -e "tell application \"System Events\" to set frontmost of (first process whose unix id is $wpid) to true" 2>&1)
-    if [ $asked = 0 ]; then
-        echo "asked for the front: ${said:-done}; in front after: $(front)" | cut -c 1-200 >> "$out"
-        asked=1
     fi
     sleep 5
 done
