@@ -492,3 +492,26 @@ Not run on a Mac yet: `WindowTest` (it needs a screen; GitHub's Macs have a desk
 `--clap` (there are no other makers' plug-ins there), and the Homebrew plug-ins' own builds. Still stand-ins there, so
 missing in the program itself: `Os`, `Perf`, `CrashLog`, `Secrets`, `Pointer`, `Gamepad`, `Bluetooth`, `PluginProcess`,
 `ClapWindow`, `FactoryScan`, `Loopback`, `PluginDevice`, `StemNet`, `Wire`, `Remote`. And nobody has seen or heard it.
+
+## The window tests and the Homebrew plug-ins on a Mac
+
+**`WindowTest` runs on GitHub's Mac**: about 10,440 checks, 12 failing, 34 or 35 of its 39 sections passing. The seven
+Homebrew plug-ins **build on a Mac as VST3s** (one line had to change: SCRAPCAT's song cache) and are put beside the
+program by `tools/bundle-homebrew.sh`; the program scans and finds them.
+
+New on the Mac for this: `Core/Os_mac.cpp` (a thread says what it is for; removable disks), `App/Secrets_mac.cpp` (the
+Keychain), and the tests name the program as the system does (`Loopblade`, not `Loopblade.exe`).
+
+What still fails there, and what is known:
+
+- **Menus, ten or so checks.** A pop-up menu, and above all a menu inside a menu, is no longer open when the test goes
+  to pick from it. Asking to be the front program, re-asking five times a second and waiting three seconds changed
+  nothing. Not understood. Whether a person at a real Mac sees the same is the first thing to find out.
+- **Two checks behind the plug-ins** (a plug-in's window coming back where its song says; an opening given up): they
+  now wait and print what they find. Not yet read.
+
+That Mac is shared, has no graphics card (about 21 frames a second) and is not sat at. Three checks that only judge
+speed are printed there and not judged (`LB_SLOW_MACHINE`): a press acted on within 14 ms, sixty presses of a hundredth
+of a second all seen (43 to 52 were), a page pictured within 90 ms. **None of that says a real Mac is quick enough.**
+Switching App Nap off for the run brought a press from 57 ms to 35: Loopblade itself should ask not to be napped on a
+Mac, as programs that make sound do. Not done yet; it needs the first Objective-C file.

@@ -1846,7 +1846,7 @@ void testFoundation (MainComponent& m, Studio& s)
             s.newProject (before);
             m.openSong (file);
             CHECK (s.isOpening() && m.hasOverlay());
-            pump (2);
+            // no waiting before giving up: one plug-in takes two ticks to open, and a machine running late gives both at once
             shot (m, "opening");
             s.cancelOpen();
             pump (10);
