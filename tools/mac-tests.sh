@@ -54,8 +54,7 @@ mkdir -p shots
 LB_SLOW_MACHINE=1 perl -e 'alarm shift; exec @ARGV' 1500 "$bin/WindowTest" "$PWD/shots" 30 > window.log 2> /dev/null &
 wpid=$!
 # What is in front goes in the notes: a menu closes itself when its program is not. Asking System Events to bring the
-# test forward was tried and did nothing, and a test that tells macOS it is an ordinary program with windows then
-# stops for ever in a save panel of the system's, so neither is done.
+# test forward was tried and did nothing, so it is not asked; the test itself tells macOS it is an ordinary program.
 sleep 4
 echo "in front: $(limit 20 osascript -e 'tell application "System Events" to get name of first process whose frontmost is true' 2>&1 | cut -c 1-100)" >> "$out"
 began=$SECONDS; stuck=0
