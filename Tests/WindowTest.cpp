@@ -2160,7 +2160,7 @@ bool pickMenu (const juce::StringArray& path)
         }
         if (w == nullptr)
         {
-            std::printf ("\n    no menu open for \"%s\"\n", name.toRawUTF8());
+            std::printf ("\n    no menu open for \"%s\" (this program %s in front)\n", name.toRawUTF8(), juce::Process::isForegroundProcess() ? "is" : "is not");
             return false;
         }
         std::function<juce::Component*(juce::Component&)> find = [&] (juce::Component& c) -> juce::Component*
@@ -6308,6 +6308,17 @@ int realLife()
 }
 
 #if JUCE_MAC
+#include <objc/message.h>
+#include <objc/runtime.h>
+// A test started from a script has not told macOS it is an ordinary program with windows, as one started from the
+// Finder has, and macOS will not put it in front until it does. Said here in C++, to keep the tests free of Objective-C.
+static void becomeAnOrdinaryProgram()
+{
+    const auto app = reinterpret_cast<id (*) (Class, SEL)> (objc_msgSend) (objc_getClass ("NSApplication"), sel_registerName ("sharedApplication"));
+    reinterpret_cast<void (*) (id, SEL, long)> (objc_msgSend) (app, sel_registerName ("setActivationPolicy:"), 0);      // 0: a regular program
+    reinterpret_cast<void (*) (id, SEL)> (objc_msgSend) (app, sel_registerName ("finishLaunching"));
+}
+
 // JUCE closes a menu as soon as its program is not the one in front, and on a shared Mac other things step in front
 // while the tests run: asked for again, five times a second, whenever it has been lost.
 struct KeepInFront final : juce::Timer
@@ -6324,6 +6335,7 @@ int main (int argc, char** argv)
 {
     const juce::ScopedJuceInitialiser_GUI juce;
 #if JUCE_MAC
+    becomeAnOrdinaryProgram();
     const KeepInFront keepInFront;
     // a program started from a shell is in nobody's front row on a Mac: its menus close at once and its timers are slowed
     juce::Process::makeForegroundProcess();
