@@ -495,23 +495,22 @@ missing in the program itself: `Os`, `Perf`, `CrashLog`, `Secrets`, `Pointer`, `
 
 ## The window tests and the Homebrew plug-ins on a Mac
 
-**`WindowTest` runs on GitHub's Mac**: about 10,430 checks, 7 to 9 failing, 37 of its 39 sections passing. The seven
+**`WindowTest` passes on GitHub's Mac**: 10,444 checks, none failing, all 39 sections (one run so far, 8d3466d). The seven
 Homebrew plug-ins **build on a Mac as VST3s** (one line had to change: SCRAPCAT's song cache) and are put beside the
 program by `tools/bundle-homebrew.sh`; the program scans and finds them.
 
 New on the Mac for this: `Core/Os_mac.cpp` (a thread says what it is for; removable disks), `App/Secrets_mac.cpp` (the
 Keychain), and the tests name the program as the system does (`Loopblade`, not `Loopblade.exe`).
 
-What still fails there, and what is known:
+What it took, and what is known:
 
-- **Menus, seven to nine checks, and nothing else.** A pop-up menu that the test has to wait for, above all a menu
-  inside a menu, is no longer open when the test goes to pick from it; which ones varies from run to run. JUCE closes
-  a menu when its program is not the one in front, the same checks fail on Windows when the test is not in front, and
-  on that Mac the Finder is in front throughout. That is the likely cause, not a shown one. Tried, to no effect: asking
-  from inside, five times a second; waiting three seconds; asking System Events from outside (accepted, and the Finder
-  stayed in front). Tried, and worse: the test telling macOS it is an ordinary program with windows; a save panel of
-  the system's then never came back, and the test stood still in the menu bar's own event loop. Taken out again.
-  Whether a person at a real Mac sees menus close is still the first thing to find out.
+- **Menus** were the last seven to nine failures. JUCE closes a menu when its program is not the one in front, and a
+  test started from a script is not: macOS does not put a program in front until it has said it is an ordinary one
+  with windows. `WindowTest` now says so as it starts (`becomeAnOrdinaryProgram`, through the Objective-C runtime from
+  C++). Alone that made the test stand still: a save panel's own pretend click opened the Apple menu, where the pointer
+  rests on a Mac nobody sits at. The pointer is moved to the left edge first. Asking from inside without this, waiting,
+  and asking System Events from outside all did nothing. Loopblade itself, started from the Finder as an app, should
+  not need any of this; it has no app bundle yet, so that is untried.
 - **Fixed since:** an opening given up (the test waited, and a late machine had finished opening), five checks that
   looked once after a fixed moment, and a plug-in's window on a screen too small for it (GitHub's has 1024 by 681 free,
   the window is 1152 by 752; it is judged only where it would fit).
@@ -523,3 +522,37 @@ speed are printed there and not judged (`LB_SLOW_MACHINE`): a press acted on wit
 of a second all seen (43 to 52 were), a page pictured within 90 ms. **None of that says a real Mac is quick enough.**
 Switching App Nap off for the run brought a press from 57 ms to 35: Loopblade itself should ask not to be napped on a
 Mac, as programs that make sound do. Not done yet; it needs the first Objective-C file.
+
+## The full Windows sweep on `mac-port` (2026-11-29)
+
+Run in this folder, with its own build and its own copies of the seven Homebrew plug-ins beside the program. It has no
+ASIO SDK and no stem networks, so those two are not covered here.
+
+| Test | Result |
+|---|---|
+| Engine | 273 tests, 3,640,873 checks, 0 failures |
+| Host | 34 of 34 plug-ins, 7 of 7 Homebrew present |
+| Apart | 34 of 34 plug-ins |
+| CLAP | 84 checks, 0 failures |
+| scan1000 | 6 checks, 0 failures |
+| Sandbox | 2,103 checks, 0 failures |
+| Crash reports | 48 checks, 0 failures |
+| Start-up | 11 checks, 0 failures |
+| Song | 1 failure in the sweep (5 late blocks of 5,864, 3 allowed); 0 late in four runs alone afterwards |
+| Window | 11,388 checks, 11 failures: 10 menu checks, 1 drawn LFO point |
+| clang-tidy | the same notes as `main`, none new |
+
+What failed, and what was done:
+
+- **Menus (10).** The test was not the program in front: this computer was in use. The same checks pass when it is, and
+  failed the same way before the Mac work. Not a fault, and not fixed.
+- **A point drawn on the LFO (1).** The test clicked at a fixed place, which is sometimes within reach of a point that
+  is already there; the click then takes hold of that point and adds none. The test now looks for a clear place. The
+  section passes alone (460 checks); the sweep was not repeated.
+- **Song: late blocks.** Five blocks of 5,864 took longer than 10.7 ms while the sweep ran; none did in four runs alone.
+  The computer was busy. Left as it is.
+- **Song: a silent export**, found on running it again. The test's busy minute mutes channels at random and ends by the
+  clock, so how it leaves them depends on the computer's speed: 6 of 6 muted is a silent song. The test now says how
+  many were muted and unmutes them before the export. Passes (exit 0).
+
+None of the four was caused by the Mac changes, and nothing in `Source` was changed for them.

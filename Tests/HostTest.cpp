@@ -1928,6 +1928,19 @@ int song()
             std::printf ("\n#diff %s %.3f %.3f\n", names[i].toRawUTF8(), before[i], after[i]);
     std::printf ("[%d of %d settings back] ", same, (int) before.size());
     CHECK (before.size() == after.size() && same >= (int) (before.size() * 95 / 100));
+    // The busy minute mutes channels at random and ends by the clock, so how it leaves them depends on how fast this
+    // computer was: every one muted is a silent song, and nothing wrong. All are heard for the export.
+    {
+        int muted = 0;
+        for (auto& c : s.doc.get().channels) muted += c.mute ? 1 : 0;
+        std::printf ("[%d of %d channels were left muted] ", muted, (int) s.doc.get().channels.size());
+        s.doc.edit ("unmute",
+                    [] (Project& p)
+                    {
+                        for (auto& c : p.channels) c.mute = false;
+                    });
+        pumpMessages (100);
+    }
     // export twice on another thread, as the program does
     hold = true;
     while (! held) juce::Thread::sleep (1);

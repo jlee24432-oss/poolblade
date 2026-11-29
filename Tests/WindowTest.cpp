@@ -5403,10 +5403,26 @@ void testNewest (MainComponent& m, Studio& s)
                 CHECK_EQ ((int) param (ser::lfo (0, ser::lShape)), ser::kLfoDrawn);
                 const int pointsBefore = (int) ser::parseShape (line ("lfoDraw1")).points.size();
                 CHECK (pointsBefore >= 2);
-                click (*lfoPic, { lfoPic->getWidth() * 13 / 32, 12 });
+                // A click on a point takes hold of it; only a click away from them all adds one. Where the points are
+                // depends on the LFO's shape before and the pad's width, so a clear place is looked for, not assumed.
+                const auto shapeNow = ser::parseShape (line ("lfoDraw1"));
+                const auto drawn = lfoPic->getLocalBounds().toFloat().reduced (8, 6);      // as the pad itself draws
+                const auto clear = [&] (juce::Point<int> p)
+                {
+                    for (auto& q : shapeNow.points)
+                        if (p.toFloat().getDistanceFrom ({ drawn.getX() + q.x * drawn.getWidth(), drawn.getBottom() - q.y * drawn.getHeight() }) < 16) return false;
+                    return true;
+                };
+                juce::Point<int> spot (lfoPic->getWidth() * 13 / 32, 12);
+                for (int x = lfoPic->getWidth() / 4; x < lfoPic->getWidth() * 3 / 4 && ! clear (spot); x += 5)
+                    for (const int y : { 12, lfoPic->getHeight() / 2, lfoPic->getHeight() - 12 })
+                        if (clear ({ x, y })) spot = { x, y };
+                click (*lfoPic, spot);
                 pump (10);
                 // the song takes the new shape in a moment later
                 for (int i = 0; i < 100 && (int) ser::parseShape (line ("lfoDraw1")).points.size() == pointsBefore; ++i) pump (20);
+                if ((int) ser::parseShape (line ("lfoDraw1")).points.size() != pointsBefore + 1)
+                    std::printf ("\n    no point added at %d,%d on a pad %d by %d: %s\n", spot.x, spot.y, lfoPic->getWidth(), lfoPic->getHeight(), line ("lfoDraw1").toRawUTF8());
                 CHECK_EQ ((int) ser::parseShape (line ("lfoDraw1")).points.size(), pointsBefore + 1);
             }
             auto* envPic = findTitled (m, "Envelope 2 shape");
