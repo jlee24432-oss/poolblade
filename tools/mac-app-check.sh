@@ -55,6 +55,7 @@ if kill -0 "$pid" 2> /dev/null; then
 else
     echo "closed when asked, within $j seconds"
 fi
-reports=$(find "$data/Crash reports" -type f 2> /dev/null | wc -l | tr -d ' ')
+# "Loopblade log.txt" in that folder is the ordinary log; a crash leaves "Crash ....txt"
+reports=$(find "$data/Crash reports" -type f -name "Crash *" 2> /dev/null | wc -l | tr -d ' ')
 [ "$reports" != "0" ] && { echo "FAILED: it left $reports crash reports"; bad=1; }
 exit $bad

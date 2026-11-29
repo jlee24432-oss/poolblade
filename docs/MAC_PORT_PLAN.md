@@ -556,3 +556,32 @@ What failed, and what was done:
   many were muted and unmutes them before the export. Passes (exit 0).
 
 None of the four was caused by the Mac changes, and nothing in `Source` was changed for them.
+
+## Loopblade.app (2026-11-29)
+
+`tools/mac-app.sh <build folder>/bin <where to put it>` makes `Loopblade.app` from a finished build. Inside it:
+
+- the program, in `Contents/MacOS`;
+- `Contents/Info.plist` from `tools/mac/Info.plist`: name, version, the sentence a Mac shows when it asks about the
+  microphone, and the two kinds of file (`.loopblade`, `.loopbladepack`) that open in it;
+- an icon made from the Windows one, which is only 256 dots wide, so it is soft at the largest sizes;
+- the seven Homebrew plug-ins in `Contents/Resources/Homebrew`. The program looks there, and for the stem models in
+  `Contents/Resources/Models`, when it runs from inside an application (`os::shippedWith`); the tests and a program run
+  from its build folder still look beside themselves.
+
+It is signed without a name. `LB_SIGN_AS="Developer ID Application: ..."` signs it with a name, the hardened runtime and
+`tools/mac/Loopblade.entitlements` instead; that path has never been run, because nobody has such a name yet.
+
+`tools/mac-app-check.sh` opens it as a double-click would. On GitHub's Mac (public `a7ce542`): it was running and in
+front after 5 seconds with one window named Loopblade, listed all seven plug-ins from inside itself, and closed within 2
+seconds of being asked. It needs no library that is not part of macOS. The run's page keeps the application (zipped by
+`ditto`) and a picture of the screen for a few weeks, under "Loopblade-mac".
+
+What this does not make it:
+
+- **For macOS 15 and later, Apple Silicon only.** That is what GitHub's Mac builds for by default. An older macOS or an
+  Intel Mac needs the build told so, and LAME built to match.
+- **Not notarised.** A Mac that downloads it turns it away ("Gatekeeper: rejected") until its user allows it in System
+  Settings, Privacy & Security.
+- **Not seen.** A picture of the screen is kept, but no person has looked at the window or heard it.
+- The microphone question, opening a song by double-click and the icon in the Dock are written but untried.

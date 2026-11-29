@@ -4543,8 +4543,12 @@ void testFreezeAndDrops (MainComponent& m, Studio& s)
         return peak;
     };
     float frozen = level();
-    for (int i = 0; i < 30 && frozen <= 0.01f; ++i)      // the frozen sound is read from its file in the background
+    // The frozen sound is read from its file in the background, so a busy machine first plays nothing, then a part of
+    // it: it is all there when two goes in a row are as loud as each other.
+    float before = -1;
+    for (int i = 0; i < 30 && (frozen <= 0.01f || std::abs (frozen - before) > 0.02f * frozen); ++i)
     {
+        before = frozen;
         pump (100);
         frozen = level();
     }
