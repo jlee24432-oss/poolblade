@@ -33,6 +33,15 @@ juce::StringArray sharedPlugins (const juce::String& kind)
     return { "/Library/Audio/Plug-Ins/" + kind };
 }
 
+// Loopblade.app/Contents/MacOS/Loopblade keeps its things in Loopblade.app/Contents/Resources. A program that is not in
+// an application (the tests, a build run from its folder) keeps them beside itself.
+juce::File shippedWith (const juce::File& program)
+{
+    const auto folder = program.getParentDirectory();
+    if (folder.getFileName() == "MacOS" && folder.getParentDirectory().getFileName() == "Contents") return folder.getSiblingFile ("Resources");
+    return folder;
+}
+
 juce::StringArray oldVst2Folders() { return {}; }
 
 bool exists (const juce::String& path) { return juce::File::isAbsolutePath (path) && juce::File (path).exists(); }

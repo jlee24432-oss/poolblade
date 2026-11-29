@@ -27,6 +27,8 @@ void paceThisThread (Pace p)
 
 juce::File userData() { return juce::File::getSpecialLocation (juce::File::windowsLocalAppData); }
 
+juce::File shippedWith (const juce::File& program) { return program.getParentDirectory(); }
+
 juce::File userPlugins (const juce::String& kind) { return userData().getChildFile ("Programs").getChildFile ("Common").getChildFile (kind); }
 
 juce::StringArray sharedPlugins (const juce::String& kind)

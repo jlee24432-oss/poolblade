@@ -1,4 +1,5 @@
 #include "Host/Separate.h"
+#include "Core/Os.h"
 #include "Engine/Assets.h"
 #include "Host/StemNet.h"
 #include <algorithm>
@@ -17,12 +18,12 @@ const char* stemName (Stem s)
 
 juce::File bundledFourModel()
 {
-    return juce::File::getSpecialLocation (juce::File::currentExecutableFile).getParentDirectory().getChildFile ("Models").getChildFile ("four.onnx");
+    return os::shippedWith (juce::File::getSpecialLocation (juce::File::currentExecutableFile)).getChildFile ("Models").getChildFile ("four.onnx");
 }
 
 juce::File bundledStemModel()
 {
-    return juce::File::getSpecialLocation (juce::File::currentExecutableFile).getParentDirectory().getChildFile ("Models").getChildFile ("vocals.onnx");
+    return os::shippedWith (juce::File::getSpecialLocation (juce::File::currentExecutableFile)).getChildFile ("Models").getChildFile ("vocals.onnx");
 }
 
 // ================================================================ the transform

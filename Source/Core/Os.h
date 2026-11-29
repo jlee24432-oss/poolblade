@@ -21,6 +21,9 @@ juce::File userData();      // where this user's programs keep what is theirs al
 juce::File userPlugins (const juce::String& kind);      // this user's own plug-ins of a kind: "VST3" or "CLAP"
 juce::StringArray sharedPlugins (const juce::String& kind);      // where plug-ins of a kind are installed for everybody
 juce::StringArray oldVst2Folders();      // where VST2 plug-ins used to be put; none on a system that never had them
+// The folder that holds what comes with a program (its own plug-ins, its models): the folder the program is in, or, for a
+// program inside a Mac application, that application's Resources, which is where a Mac wants such things kept.
+juce::File shippedWith (const juce::File& program);
 bool exists (const juce::String& path);
 bool inCloud (const juce::String& path);      // not on this computer: reading it would fetch it
 juce::Array<juce::File> removableDrives();     // sticks and cards, not hard disks

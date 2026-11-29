@@ -1,5 +1,6 @@
 // Every plug-in on the machine: found, checked in child processes, watched for changes, ready to open.
 #pragma once
+#include "Core/Os.h"
 #include "Host/PluginDevice.h"
 #include <functional>
 #include <map>
@@ -58,7 +59,7 @@ public:
     };
     const std::vector<Failure>& failures() const { return failed; }
     bool isScanning() const { return scanning; }
-    juce::File toolsFolder() const { return scanner.getSiblingFile ("Homebrew"); }
+    juce::File toolsFolder() const { return os::shippedWith (scanner).getChildFile ("Homebrew"); }
     float progress() const { return scanProgress; }
     juce::String scanningName() const;
 

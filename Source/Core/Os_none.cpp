@@ -25,6 +25,8 @@ juce::StringArray sharedPlugins (const juce::String& kind)
     return { "/usr/lib/" + kind.toLowerCase() };
 }
 
+juce::File shippedWith (const juce::File& program) { return program.getParentDirectory(); }
+
 juce::StringArray oldVst2Folders() { return {}; }
 
 bool exists (const juce::String& path) { return juce::File::isAbsolutePath (path) && juce::File (path).exists(); }

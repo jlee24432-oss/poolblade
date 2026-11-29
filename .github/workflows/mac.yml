@@ -115,6 +115,35 @@ jobs:
           done
           exit $code
 
+      # Loopblade.app: the program, its plug-ins and its icon as one thing to double-click. It is then opened as a
+      # double-click would open it, to see that it starts, finds the plug-ins inside itself and closes when asked.
+      - name: Make Loopblade.app and open it
+        if: always()
+        run: |
+          set +e
+          bash tools/mac-app.sh build-Mac/bin build-Mac > app.txt 2>&1
+          code=$?
+          if [ $code -eq 0 ]; then
+            echo "-- opened as a double-click would" >> app.txt
+            bash tools/mac-app-check.sh build-Mac/Loopblade.app >> app.txt 2>&1
+            code=$?
+            # ditto, not zip: it keeps what a Mac application needs kept (links, signatures, which files may run)
+            ditto -c -k --keepParent build-Mac/Loopblade.app Loopblade-mac.zip
+          fi
+          printf '::notice title=Loopblade.app::%s\n' "$(cut -c 1-170 app.txt | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+          exit $code
+
+      - name: Keep Loopblade.app
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Loopblade-mac
+          if-no-files-found: ignore
+          path: |
+            Loopblade-mac.zip
+            app-screen.png
+            app.txt
+
       - name: Keep the test logs
         if: always()
         uses: actions/upload-artifact@v4

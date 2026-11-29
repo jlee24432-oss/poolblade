@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- What a Mac reads about Loopblade.app before it starts it. tools/mac-app.sh fills in the two @...@ places. -->
+<plist version="1.0">
+<dict>
+    <key>CFBundleName</key>
+    <string>Loopblade</string>
+    <key>CFBundleDisplayName</key>
+    <string>Loopblade</string>
+    <key>CFBundleExecutable</key>
+    <string>Loopblade</string>
+    <key>CFBundleIdentifier</key>
+    <string>com.Homebrew.Loopblade</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleInfoDictionaryVersion</key>
+    <string>6.0</string>
+    <key>CFBundleShortVersionString</key>
+    <string>@VERSION@</string>
+    <key>CFBundleVersion</key>
+    <string>@VERSION@</string>
+    <key>CFBundleIconFile</key>
+    <string>Loopblade</string>
+    <key>NSHumanReadableCopyright</key>
+    <string>Homebrew</string>
+    <key>LSMinimumSystemVersion</key>
+    <string>@MINIMUM@</string>
+    <key>LSApplicationCategoryType</key>
+    <string>public.app-category.music</string>
+    <key>NSHighResolutionCapable</key>
+    <true/>
+    <key>NSPrincipalClass</key>
+    <string>NSApplication</string>
+    <!-- Without this sentence a Mac gives a program silence for every input, and never asks the user -->
+    <key>NSMicrophoneUsageDescription</key>
+    <string>Loopblade records from your microphone and inputs when you ask it to, and sends your voice in a session only while the microphone is on.</string>
+    <!-- Songs and packs open in Loopblade when double-clicked -->
+    <key>CFBundleDocumentTypes</key>
+    <array>
+        <dict>
+            <key>CFBundleTypeName</key>
+            <string>Loopblade song</string>
+            <key>CFBundleTypeRole</key>
+            <string>Editor</string>
+            <key>LSHandlerRank</key>
+            <string>Owner</string>
+            <key>LSItemContentTypes</key>
+            <array>
+                <string>com.Homebrew.Loopblade.song</string>
+            </array>
+        </dict>
+        <dict>
+            <key>CFBundleTypeName</key>
+            <string>Loopblade pack</string>
+            <key>CFBundleTypeRole</key>
+            <string>Editor</string>
+            <key>LSHandlerRank</key>
+            <string>Owner</string>
+            <key>LSItemContentTypes</key>
+            <array>
+                <string>com.Homebrew.Loopblade.pack</string>
+            </array>
+        </dict>
+    </array>
+    <key>UTExportedTypeDeclarations</key>
+    <array>
+        <dict>
+            <key>UTTypeIdentifier</key>
+            <string>com.Homebrew.Loopblade.song</string>
+            <key>UTTypeDescription</key>
+            <string>Loopblade song</string>
+            <key>UTTypeConformsTo</key>
+            <array>
+                <string>public.data</string>
+            </array>
+            <key>UTTypeTagSpecification</key>
+            <dict>
+                <key>public.filename-extension</key>
+                <array>
+                    <string>loopblade</string>
+                </array>
+            </dict>
+        </dict>
+        <dict>
+            <key>UTTypeIdentifier</key>
+            <string>com.Homebrew.Loopblade.pack</string>
+            <key>UTTypeDescription</key>
+            <string>Loopblade pack</string>
+            <key>UTTypeConformsTo</key>
+            <array>
+                <string>public.data</string>
+            </array>
+            <key>UTTypeTagSpecification</key>
+            <dict>
+                <key>public.filename-extension</key>
+                <array>
+                    <string>loopbladepack</string>
+                </array>
+            </dict>
+        </dict>
+    </array>
+</dict>
+</plist>
