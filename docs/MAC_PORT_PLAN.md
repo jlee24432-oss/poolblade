@@ -583,5 +583,8 @@ What this does not make it:
   Intel Mac needs the build told so, and LAME built to match.
 - **Not notarised.** A Mac that downloads it turns it away ("Gatekeeper: rejected") until its user allows it in System
   Settings, Privacy & Security.
-- **Not seen.** A picture of the screen is kept, but no person has looked at the window or heard it.
-- The microphone question, opening a song by double-click and the icon in the Dock are written but untried.
+- **Seen only as one picture, never heard.** The picture of the screen from public `4348628` shows the window drawn
+  as on Windows: the transport bar, the Home tiles, the blades at the side, the welcome tour, "7 plug-ins" in the bar
+  at the bottom, and Loopblade's icon in the Dock. It also showed a red warning that pairing a controller is not on
+  this system, put up at every start by the Bluetooth stand-in; that now waits until pairing is asked for.
+- The microphone question and opening a song by double-click are written but untried.
